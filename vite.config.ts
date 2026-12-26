@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { quietTracker } from './tools/quiet-tracker.ts';
 
 const CLIPS = process.env.CLIPS ?? '/home/user/vibe-test/clips';
 /** Test clips for dev/preview.html; not part of the app. */
@@ -17,8 +18,10 @@ const clips: Plugin = {
 };
 export default defineConfig({
   base: './',
-  plugins: [clips],
-  worker: { format: 'es' },
+  plugins: [clips, quietTracker()],
+  worker: { format: 'es', plugins: () => [quietTracker()] },
+  // Kept out of Vite's own bundling in development, so that the plugin sees it there too.
+  optimizeDeps: { exclude: ['@mediapipe/tasks-vision'] },
   build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1500 },
   server: { hmr: process.env.NO_HMR ? false : undefined, port: 5199, strictPort: true },
 });
