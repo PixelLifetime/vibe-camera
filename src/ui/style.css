@@ -48,6 +48,15 @@ h1, h2, p, ol { margin: 0; }
 .big:active { transform: scale(.97); }
 .start .under { font-weight: 600; font-size: 15px; }
 .start .privacy { font-size: 14px; line-height: 1.4; max-width: 31em; text-wrap: balance; }
+/* the switch between ways to find faces */
+.finder { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5px 12px; width: 100%; max-width: 420px; text-align: left; }
+.finder b { font-weight: 700; font-size: 14px; line-height: 1.15; max-width: 5em; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); padding: 2px; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper); }
+.seg button { min-height: 44px; border-radius: 11px; font-weight: 700; font-size: 15px; }
+.seg [aria-checked=true] { background: var(--ink); color: var(--sun); }
+.finder .say { grid-column: 1 / 3; font-size: 14px; line-height: 1.35; min-height: 1.35em; text-align: center; }
+.trouble .finder { max-width: 440px; } .trouble .finder .say { text-align: left; }
+@media (orientation: portrait) and (max-height: 720px) { .stagehand { min-height: 0; } .start h1 { font-size: 46px; } .start .lead { margin-top: 10px; font-size: 17px; } .start footer { gap: 9px; } .start .privacy { font-size: 13px; } }
 .wait { place-content: center; justify-items: center; text-align: center; gap: 22px; }
 .wait .lens { width: 150px; height: 150px; }
 .wait h2, .trouble h2 { font: 800 25px/1.12 var(--head); letter-spacing: -.03em; text-wrap: balance; }
@@ -58,6 +67,7 @@ h1, h2, p, ol { margin: 0; }
 .trouble::before { background-image: radial-gradient(circle, #f3dfae 1.7px, transparent 2px); }
 .trouble > * { width: 100%; max-width: 440px; justify-self: center; }
 .trouble .lens { width: 116px; height: 116px; justify-self: center; }
+.fine { border-top: 2px solid rgb(0 0 0 / .14); padding-top: 12px; } .fine h3 { font: 700 13px/1.3 var(--head); margin: 0 0 4px; } .fine pre { margin: 0; font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .trouble ol { padding: 0; list-style: none; counter-reset: n; display: grid; gap: 12px; }
 .trouble li { counter-increment: n; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; padding-top: 4px; }
 .trouble li::before { content: counter(n); display: grid; place-items: center; width: 34px; height: 34px; margin-top: -5px; border-radius: 50%; background: var(--sun); border: 3px solid var(--ink); font: 800 14px/1 var(--head); }
@@ -160,6 +170,7 @@ h1, h2, p, ol { margin: 0; }
 .install div { grid-column: 1 / 3; }
 .install b { font: 800 17px/1.15 var(--head); letter-spacing: -.03em; }
 .install button { min-height: 46px; border-radius: 15px; font-weight: 700; border: 3px solid var(--ink); }
+.install .one { grid-column: 1 / 3; } .install .by-hand { display: flex; gap: 10px; align-items: center; font-weight: 700; margin-top: 8px; } .install i { flex: none; width: 26px; height: 26px; }
 .install .yes { background: var(--sun); }
 
 .debug { position: absolute; left: 8px; top: calc(var(--st) + 80px); width: 210px; padding: 8px; background: rgb(0 0 0 / .72); color: #cfe; font: 11px/1.35 ui-monospace, monospace; white-space: pre; pointer-events: none; border-radius: 6px; }

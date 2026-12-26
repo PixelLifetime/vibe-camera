@@ -1,45 +1,41 @@
-import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision';
+import { FaceLandmarker } from '@mediapipe/tasks-vision';
 
 export type Delegate = 'GPU' | 'CPU';
 export const MAX_FACES = 5;
-export interface Detection { n: number; lm: Float32Array; bs: Float32Array; names: string[]; ms: number; delegate: Delegate }
+export interface Detection { n: number; lm: Float32Array; bs: Float32Array; names: string[]; ms: number }
+/** What a detector needs to start, loaded and compiled once, so that starting another one is quick and needs no network. */
+export interface Program { loader: string; wasm: WebAssembly.Module; model: Uint8Array }
 
-/** MediaPipe's face landmarker behind one small interface; runs in a worker, or on the page where a worker can't. */
+/** MediaPipe's face landmarker behind one small interface. One detector has one way of working, for good: to change it, make another. */
 export class Detector {
   private marker!: FaceLandmarker;
   private names: string[] = [];
-  delegate: Delegate = 'GPU';
   private lastT = 0;
+  /** The browser took the graphics away. Nothing after that can be trusted. */
+  onLost: () => void = () => {};
 
-  async init(base: string, want: Delegate | 'auto') {
-    let files = await FilesetResolver.forVisionTasks(base + 'mp', true), factory: unknown = null;
-    if (typeof document !== 'undefined') {
-      // On the page the library would add its program as an old-style script, which the module version isn't. Hand it over ready.
-      factory = (await import(/* @vite-ignore */ files.wasmLoaderPath as string)).default;
-      files = { ...files, wasmLoaderPath: '' };
-    }
-    const model = new Uint8Array(await (await fetch(base + 'models/face_landmarker.task')).arrayBuffer());
-    const make = (delegate: Delegate) => {
-      if (factory) (globalThis as any).ModuleFactory = factory;
-      return FaceLandmarker.createFromOptions(files, {
-        baseOptions: { modelAssetBuffer: model.slice(), delegate },
-        canvas: delegate === 'GPU' && typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1) : undefined,
-        runningMode: 'VIDEO',
-        numFaces: MAX_FACES,
-        minFaceDetectionConfidence: 0.5,
-        minFacePresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
-        outputFaceBlendshapes: true,
-        outputFacialTransformationMatrixes: false,
-      });
-    };
-    this.remake = async (d) => { const old = this.marker; this.marker = await make(d); this.delegate = d; old?.close(); };
-    if (want === 'CPU') return this.remake('CPU');
-    try { await this.remake('GPU'); } catch (e) { console.warn('Face tracking falls back to the processor:', e); await this.remake('CPU'); }
+  async init(p: Program, delegate: Delegate) {
+    const make = (await import(/* @vite-ignore */ p.loader)).default as (o: object) => Promise<unknown>;
+    // The library looks for its program here, and forgets it after each use.
+    const broken = new Promise<never>((_, bad) => {
+      (globalThis as any).ModuleFactory = (o: object) => make({ ...o, instantiateWasm: (imports: WebAssembly.Imports, done: (i: WebAssembly.Instance, m: WebAssembly.Module) => void) => { WebAssembly.instantiate(p.wasm, imports).then((i) => done(i, p.wasm), bad); return {}; } });
+    });
+    const canvas = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
+    canvas.addEventListener('webglcontextlost', () => this.onLost());
+    this.marker = await Promise.race([broken, FaceLandmarker.createFromOptions({ wasmLoaderPath: '', wasmBinaryPath: '' }, {
+      baseOptions: { modelAssetBuffer: p.model.slice(), delegate },
+      canvas,
+      runningMode: 'VIDEO',
+      numFaces: MAX_FACES,
+      minFaceDetectionConfidence: 0.5,
+      minFacePresenceConfidence: 0.5,
+      minTrackingConfidence: 0.5,
+      outputFaceBlendshapes: true,
+      outputFacialTransformationMatrixes: false,
+    })]);
   }
-  remake: (d: Delegate) => Promise<void> = async () => {};
 
-  detect(img: ImageBitmap | HTMLVideoElement | HTMLCanvasElement, t: number): Detection {
+  detect(img: ImageBitmap | ImageData, t: number): Detection {
     this.lastT = t = Math.max(t, this.lastT + 1);
     const t0 = performance.now();
     const r = this.marker.detectForVideo(img, t);
@@ -55,6 +51,6 @@ export class Detector {
       if (cats.length && !this.names.length) this.names = cats.map((c) => c.categoryName);
       for (let i = 0; i < cats.length && i < 52; i++) bs[f * 52 + i] = cats[i].score;
     }
-    return { n, lm, bs, names: this.names, ms: performance.now() - t0, delegate: this.delegate };
+    return { n, lm, bs, names: this.names, ms: performance.now() - t0 };
   }
 }

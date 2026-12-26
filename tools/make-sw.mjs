@@ -4,7 +4,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto';
 const dist = process.argv[2] ?? 'dist', all = [];
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else all.push(path.relative(dist, f).split(path.sep).join('/')); } })(dist);
-const skip = /(^sw\.js$|\.map$|\.m4a$|^licenses\/|^\.nojekyll$)/;
+const skip = /(^sw\.js$|\.map$|^licenses\/|^\.nojekyll$)/;
 const files = Object.fromEntries(all.filter((f) => !skip.test(f)).sort().map((f) => [f, createHash('sha256').update(fs.readFileSync(path.join(dist, f))).digest('hex').slice(0, 12)]));
 // Vibes are split into files of their own; the page itself, its start-up code, fonts and tracker must be there first.
 const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
@@ -32,7 +32,9 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 self.addEventListener('message', (e) => {
   if (e.data === 'take-over') self.skipWaiting();
-  if (e.data === 'cache-rest') e.waitUntil((async () => { const c = await caches.open(CACHE); for (const f of Object.keys(FILES)) await fetchInto(c, f).catch(() => {}); })());
+  const rest = /^cache-rest( ogg| m4a)?$/.exec(e.data);
+  // Each song comes in two formats, and a phone keeps the one it plays.
+  if (rest) e.waitUntil((async () => { const c = await caches.open(CACHE), other = rest[1] === ' m4a' ? '.ogg' : '.m4a'; for (const f of Object.keys(FILES)) if (!f.endsWith(other)) await fetchInto(c, f).catch(() => {}); })());
 });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
@@ -48,4 +50,4 @@ self.addEventListener('fetch', (e) => {
 });
 `);
 const mb = (l) => (l.reduce((s, f) => s + fs.statSync(path.join(dist, f)).size, 0) / 1e6).toFixed(1);
-console.log(`sw.js ${version}: ${first.length} files first (${mb(first)} MB), ${later.length} later (${mb(later)} MB)`);
+console.log(`sw.js ${version}: ${first.length} files first (${mb(first)} MB), ${later.length} later (${mb(later)} MB, of which a phone keeps one song format)`);

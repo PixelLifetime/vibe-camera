@@ -1,5 +1,6 @@
 // Plays each vibe's song as a seamless loop, crossfades between them and tells the props where the beat is.
 import type { Beat } from '../core/types.ts';
+import { APPLE } from '../device.ts';
 
 interface Shot { ogg: string; m4a: string; duration: number }
 interface Song { bpm: number; beatsPerBar: number; bars: number; ogg: string; m4a: string; loopStart: number; loopEnd: number; sting?: Shot; react?: Shot }
@@ -23,7 +24,7 @@ export class Player {
   private lastReact = -9;
   private levelNow = 0;
   private quiet = false;
-  private ext: 'ogg' | 'm4a' = 'ogg';
+  readonly ext: 'ogg' | 'm4a' = 'ogg';
   muted = false;
   constructor(private base: string) {
     try { this.muted = localStorage.getItem('muted') === '1'; } catch { /* private mode */ }
@@ -35,6 +36,8 @@ export class Player {
   start() {
     if (this.ctx) return;
     const C = window.AudioContext ?? (window as any).webkitAudioContext; if (!C) return;
+    // On an iPhone, music from a page follows the ring switch unless it says that it is music.
+    if (APPLE && 'audioSession' in navigator) try { (navigator as any).audioSession.type = 'playback'; } catch { /* older Safari */ }
     const c = (this.ctx = new C({ latencyHint: 'interactive' }) as AudioContext);
     const g = (v = 1) => { const n = c.createGain(); n.gain.value = v; return n; };
     this.bus = g(); this.duck = g(); this.crowd = g(); this.fx = g(0.95); this.master = g(this.muted ? 0 : 1);

@@ -1,4 +1,6 @@
-export type Problem = 'refused' | 'none' | 'busy' | 'insecure' | 'unsupported' | 'lost' | 'tracker';
+import { APPLE } from './device.ts';
+
+export type Problem = 'refused' | 'none' | 'busy' | 'insecure' | 'unsupported' | 'lost' | 'download' | 'tracker';
 export class CameraError extends Error { constructor(public problem: Problem, cause?: unknown) { super(problem, { cause }); } }
 
 /** The phone's camera: back one first, the front one mirrored. */
@@ -15,9 +17,13 @@ export class Camera {
   private track: MediaStreamTrack | null = null;
   constructor() {
     const v = this.video; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', '');
-    v.addEventListener('resize', () => this.onShape());
+    // Safari may stop a video that isn't part of the page.
+    if (APPLE) { v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; v.setAttribute('aria-hidden', 'true'); document.body.append(v); }
+    v.addEventListener('resize', () => { if (v.videoWidth) this.size = [v.videoWidth, v.videoHeight]; this.onShape(); });
   }
   get mirror() { return this.facing === 'user'; }
+  /** Width and height of the last picture, kept after closing. */
+  size: [number, number] = [0, 0];
   get on() { return !!this.track && this.track.readyState === 'live'; }
 
   async open(facing = this.facing) {
@@ -45,6 +51,7 @@ export class Camera {
     if (!this.video.videoWidth) await new Promise<void>((ok, bad) => { this.video.addEventListener('loadeddata', () => ok(), { once: true }); setTimeout(() => bad(new CameraError('busy')), 8000); });
     const list = await navigator.mediaDevices.enumerateDevices().catch(() => []);
     this.canFlip = list.filter((d) => d.kind === 'videoinput').length > 1;
+    this.size = [this.video.videoWidth, this.video.videoHeight];
     this.onShape();
   }
   async flip() {

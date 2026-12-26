@@ -118,11 +118,15 @@ export class Stage {
   private w = 1; private h = 1; private vw = 0; private vh = 0;
   private lightNow: RoomLight = { ...this.room };
   private grade = { exposure: 1, contrast: 1, saturation: 1, toning: 0, vignette: 0, bloom: 0 };
+  /** Name of the graphics chip. */
+  readonly chip: string;
   /** Added by the app for the look-over before a vibe arrives. */
   readonly extras = new THREE.Group();
 
   constructor(canvas: HTMLCanvasElement, opts: { preserve?: boolean } = {}) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.preserve });
+    const gl = this.renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
+    this.chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 120);
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1;
     this.scene.add(this.key, this.hemi, this.fill, this.extras);

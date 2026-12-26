@@ -8,9 +8,9 @@ const OUT = '/home/user/vibe-test/ui', CLIPS = process.env.CLIPS ?? '/home/user/
 fs.mkdirSync(OUT, { recursive: true });
 if (!args.includes('--nobuild')) { execSync(`node tools/copy-tracker.mjs && npx vite build --outDir ${DIST} --emptyOutDir --logLevel error && node tools/make-sw.mjs ${DIST}`, { stdio: 'inherit' }); }
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', wasm: 'application/wasm', woff2: 'font/woff2', png: 'image/png', svg: 'image/svg+xml', ogg: 'audio/ogg', m4a: 'audio/mp4', task: 'application/octet-stream' };
-let down = false, served = 0;
+let down = false, block = null, served = 0;
 const server = http.createServer((q, s) => {
-  if (down) return q.socket.destroy();
+  if (down || block?.test(q.url)) return q.socket.destroy();
   let f = path.join(DIST, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html';
   if (!f.startsWith(DIST) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); }
   served++; s.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(s);
@@ -19,19 +19,23 @@ await new Promise((ok) => server.listen(0, ok)); const port = server.address().p
 const exe = await chromium.executablePath(), drop = /single-process|disable-web-security|AudioService|no-zygote/;
 const results = []; const check = (name, ok, note = '') => { results.push({ name, ok, note }); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${note !== '' ? '  ' + note : ''}`); };
 const log = [];
-async function open({ netlog, clip, view = { width: 412, height: 915 }, refuse = false, dir, scale = 1.5, camera = true }) {
+async function open({ netlog, clip, view = { width: 412, height: 915 }, refuse = false, dir, scale = 1.5, camera = true, ua, chip }) {
   const flags = [...chromium.args.filter((a) => !drop.test(a)), '--autoplay-policy=user-gesture-required', ...(camera ? ['--use-fake-device-for-media-stream', ...(clip ? [`--use-file-for-fake-video-capture=${CLIPS}/${clip}.mjpeg`] : [])] : [])];
   if (netlog) flags.push(`--log-net-log=${netlog}`, '--net-log-capture-mode=IncludeSensitive');
   if (!refuse && camera) flags.push('--use-fake-ui-for-media-stream');
-  const ctx = await pw.launchPersistentContext(dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-')), { executablePath: exe, headless: true, args: flags, viewport: view, deviceScaleFactor: scale, hasTouch: true, isMobile: true, acceptDownloads: true });
+  const ctx = await pw.launchPersistentContext(dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-')), { executablePath: exe, headless: true, args: flags, viewport: view, deviceScaleFactor: scale, hasTouch: true, isMobile: true, acceptDownloads: true, ...(ua ? { userAgent: ua } : {}) });
   const p = ctx.pages()[0] ?? (await ctx.newPage());
   // A phone turns its picture upright by itself; the film is upright already, so the wished size must not crop it.
   await ctx.addInitScript(() => { const md = navigator.mediaDevices, g = md.getUserMedia.bind(md); md.getUserMedia = (c) => { if (c.video?.width && innerWidth < innerHeight) c = { ...c, video: { ...c.video, width: { ideal: 720 }, height: { ideal: 1280 } } }; return g(c); }; });
+  await ctx.addInitScript((chip) => {
+    window.__workers = 0; window.Worker = new Proxy(window.Worker, { construct(W, a) { window.__workers++; return new W(...a); } });
+    if (chip) for (const C of [WebGLRenderingContext, WebGL2RenderingContext]) { const g = C.prototype.getParameter; C.prototype.getParameter = function (k) { return k === 37446 ? chip : g.call(this, k); }; }
+  }, chip);
   p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|SwiftShader|GL Driver|INFO:|OpenGL error checking|XNNPACK|parallel_shader_compile/.test(m.text())) log.push(`${m.type()}: ${m.text().slice(0, 300)}`); });
   p.on('pageerror', (e) => log.push('page error: ' + String(e.stack ?? e).slice(0, 500)));
   return { ctx, p };
 }
-const GO = '?debug&delegate=cpu&lock';   // the graphics path is software here and far too slow to be a test
+const GO = '?debug&find=cpu&lock';   // the graphics path is software here and far too slow to be a test
 const st = (p) => p.evaluate(() => window.__app.state);
 const until = async (p, name, fn, ms) => { const t0 = Date.now(); let last; while (Date.now() - t0 < ms) { last = await st(p); if (fn(last)) { return { s: last, ms: Date.now() - t0 }; } await new Promise((r) => setTimeout(r, 120)); } return { s: last, ms: null }; };
 const pic = async (p, n) => { await p.addStyleTag({ content: '.debug{display:none}' }).catch(() => {}); await p.screenshot({ path: `${OUT}/${n}.png`, timeout: 100000 }); };
@@ -47,7 +51,7 @@ await run('main', async () => {
   r = await until(p, 'show', (s) => s.people[0]?.state === 'show', 20000); check('vibe chosen', !!r.ms, `${r.s?.lead} after ${r.ms} ms`);
   await p.waitForTimeout(1200); await pic(p, '04-reveal');
   r = await until(p, 'music', (s) => s.playing && s.audio.running && s.audio.level > 0.005, 12000); check('music plays', !!r.ms, `${r.s?.playing}, level ${r.s?.audio.level.toFixed(3)}, clock ${r.s?.audio.time.toFixed(1)} s`);
-  await p.waitForTimeout(3000); const a = await st(p); await pic(p, '05-live'); check('keeps running', a.draw.fps > 0, `software rendering: draws ${a.draw.fps.toFixed(1)}/s (${a.draw.ms.toFixed(0)} ms of script), finds ${a.find.rps.toFixed(1)}/s, ${a.find.ms.toFixed(0)} ms each on ${a.find.delegate}, ratio ${a.draw.ratio.toFixed(2)}, ${a.draw.locked ? 'locked' : 'live'}`);
+  await p.waitForTimeout(3000); const a = await st(p); await pic(p, '05-live'); check('keeps running', a.draw.fps > 0, `software rendering: draws ${a.draw.fps.toFixed(1)}/s (${a.draw.ms.toFixed(0)} ms of script), finds ${a.find.rps.toFixed(1)}/s, ${a.find.ms.toFixed(0)} ms each on ${a.find.way}, ratio ${a.draw.ratio.toFixed(2)}, ${a.draw.locked ? 'locked' : 'live'}`);
   const before = (await st(p)).people[0]; await p.touchscreen.tap(206, 380); await p.waitForTimeout(500); await pic(p, '06-reroll');
   r = await until(p, 'reroll', (s) => s.people[0]?.state === 'show' && (s.people[0].t < before.t || s.lead !== before.vibe), 15000); check('tap rerolls', !!r.ms, `${before.vibe} -> ${r.s?.lead}`);
   await p.waitForTimeout(1500);
@@ -101,6 +105,65 @@ await run('front', async () => {
 await run('landscape', async () => {
   const { ctx, p } = await open({ clip: 'wide', view: { width: 915, height: 412 } }); await p.goto(URL_ + GO); await p.waitForTimeout(1200); await pic(p, '17-start-landscape'); await p.click('.big');
   const r = await until(p, 'show', (s) => s.people[0]?.state === 'show', 60000); await p.waitForTimeout(1300); await pic(p, '18-live-landscape'); check('landscape', !!r.ms); await p.click('[aria-label="All vibes"]'); await p.waitForTimeout(400); await pic(p, '19-list-landscape'); await ctx.close();
+});
+// The detector breaks on purpose, in each way a phone's can. The camera picture has to go on, and another way has to take over.
+// Counts the time without a new picture while the page itself was running: this computer's software graphics stop it for
+// seconds at times, with or without a fault.
+const gaps = (p, ms) => p.evaluate((ms) => new Promise((ok) => { const t0 = performance.now(), from = window.__app.state.shows; let n = from, still = 0, worst = 0, tick = t0, busy = 0; (function look() { const now = performance.now(), dt = now - tick, k = window.__app.state.shows; tick = now; busy = Math.max(busy, dt); still += Math.min(300, dt); worst = Math.max(worst, still); if (k !== n) { n = k; still = 0; } now - t0 < ms ? requestAnimationFrame(look) : ok({ worst: Math.round(worst), pictures: n - from, computerBusy: Math.round(busy) }); })(); }), ms);
+const breaks = (name, find, fault, want, more = 25000) => run(name, async () => {
+  const { ctx, p } = await open({ clip: 'sam', scale: 0.75 }); await p.goto(`${URL_}?debug&find=${find}&fault=${fault}`); await p.waitForTimeout(500); await p.click('.big');
+  let r = await until(p, 'live', (s) => s.state === 'live', 50000); check(`${fault}: camera opens`, !!r.ms, `${r.s?.find.way} after ${r.ms} ms`);
+  const moving = gaps(p, 14000); r = await until(p, 'other', (s) => want.includes(s.find.way), more); check(`${fault}: ${want.join(' or ')} takes over`, !!r.ms, (r.s?.find.notes ?? []).join(' | '));
+  const g = await moving; check(`${fault}: picture keeps moving`, g.worst < 1500 && g.pictures > 14, JSON.stringify(g));
+  r = await until(p, 'faces', (s) => s.faces > 0 && !s.find.stale && s.people[0]?.state === 'show', 20000); check(`${fault}: vibe is back`, !!r.ms, r.s?.lead ?? ''); await ctx.close();
+});
+// Nothing broken, for comparison: how long this computer's software graphics hold the picture up anyway.
+await breaks('sound-gpu', 'gpu', 'gpu:none', ['gpu']);
+await breaks('sound-cpu', 'cpu', 'cpu:none', ['cpu']);
+await breaks('cpu-throw', 'cpu', 'cpu:throw:2', ['plain']);
+await breaks('cpu-hang', 'cpu', 'cpu:hang:2', ['plain'], 45000);
+await breaks('cpu-nan', 'cpu', 'cpu:nan:2', ['plain']);
+await breaks('cpu-wild', 'cpu', 'cpu:wild:2', ['plain']);
+await breaks('gpu-throw', 'gpu', 'gpu:throw:1', ['cpu']);
+await breaks('gpu-hang', 'gpu', 'gpu:hang:1', ['cpu']);
+await breaks('gpu-nan', 'gpu', 'gpu:nan:1', ['cpu']);
+await breaks('gpu-shift', 'gpu', 'gpu:shift:-1', ['cpu']);
+await breaks('worker-mute', 'cpu', 'cpu:mute', ['plain']);
+await breaks('no-worker', 'cpu', 'cpu:start,plain:start', ['page']);
+await run('slow', async () => {
+  const { ctx, p } = await open({ clip: 'sam', scale: 0.75 }); await p.goto(`${URL_}?debug&find=cpu&fault=cpu:slow:0`); await p.waitForTimeout(500); await p.click('.big'); const r = await until(p, 'show', (s) => s.people[0]?.state === 'show', 50000), g = await gaps(p, 5000), s = await st(p);
+  check('slow detection: the picture runs on ahead', !!r.ms && !s.draw.locked && g.worst < 1200, `${s.find.ms.toFixed(0)} ms each, ${JSON.stringify(g)}`); await ctx.close();
+});
+await run('hopeless', async () => {
+  const { ctx, p } = await open({ clip: 'sam', scale: 1 }); await p.goto(`${URL_}?debug&find=cpu&fault=all:throw:3`); await p.waitForTimeout(500); await p.click('.big'); await p.waitForSelector('.trouble', { timeout: 60000 }); await p.waitForTimeout(400); await pic(p, '21-hopeless');
+  const t = await p.locator('.trouble').innerText(); check('nothing works: says so, with details', /can.t find faces/i.test(t) && /Graphics:/.test(t) && /detection failed/.test(t) && !/17 MB/.test(t), t.split('\n').slice(-9).join(' | '));
+  await p.evaluate(() => history.replaceState(null, '', '?debug')); await p.click('.trouble .big'); const r = await until(p, 'again', (s) => s.state === 'live' || s.state === 'trouble', 40000); check('Try again starts over', !!r.ms, r.s?.state); await ctx.close();
+});
+await run('switch', async () => {
+  const { ctx, p } = await open({ clip: 'sam', scale: 1 }), kept = () => p.evaluate(() => localStorage.getItem('finder')), on = () => p.locator('.seg [aria-checked=true]').innerText();
+  await p.goto(URL_ + '?debug'); check('the switch starts on Auto', (await on()) === 'Auto'); await p.click('.seg [data-n=safe]'); await pic(p, '23-switch'); check('a tap is kept on this phone', (await on()) === 'Safer' && (await kept()) === 'safe');
+  await p.click('.big'); let r = await until(p, 'live', (s) => s.state === 'live', 40000); check('Safer uses the processor', r.s?.find.way === 'cpu');
+  await p.goto(URL_ + '?debug&find=plain'); check('kept after closing', (await on()) === 'Safer'); await p.click('.big'); r = await until(p, 'live', (s) => s.state === 'live', 40000); check('an address that asks for a way wins', r.s?.find.way === 'plain'); await ctx.close();
+});
+await run('s25', async () => {
+  const { ctx, p } = await open({ clip: 'sam', scale: 1, chip: 'ANGLE (Qualcomm, Adreno (TM) 830, OpenGL ES 3.2)' }); await p.goto(URL_ + '?debug&fault=cpu:slow:-1'); await p.waitForTimeout(400); await p.click('.big'); const r = await until(p, 'live', (s) => s.state === 'live', 50000), n = await p.evaluate(() => window.__workers);
+  check('Auto on the graphics chip that failed: processor, chip not tried', r.s?.find.way === 'cpu' && n === 1, `${r.s?.find.way}, ${n} tried`); await ctx.close();
+});
+await run('auto', async () => {
+  const { ctx, p } = await open({ clip: 'sam', scale: 1 }); await p.goto(URL_ + '?debug&fault=cpu:slow:-1,gpu:shift:-1'); await p.waitForTimeout(400); await p.click('.big'); const r = await until(p, 'live', (s) => s.state === 'live', 50000), n = await p.evaluate(() => window.__workers);
+  check('Auto tries the chip when the processor is slow, and turns it down for wrong points', r.s?.find.way === 'cpu' && n === 2, `${r.s?.find.way}, ${n} tried, ${r.s?.find.notes}`); await ctx.close();
+});
+await run('trouble-switch', async () => {
+  const { ctx, p } = await open({ clip: 'sam', scale: 1 }); await p.goto(URL_ + '?debug&fault=all:start'); await p.waitForTimeout(400); await p.click('.big'); await p.waitForSelector('.trouble', { timeout: 50000 }); await p.click('.trouble .seg [data-n=safe]'); await p.waitForTimeout(300); await pic(p, '24-trouble-switch');
+  check('the switch works on the trouble screen', (await p.locator('.seg [aria-checked=true]').innerText()) === 'Safer'); await p.evaluate(() => { window.__app.faults(''); }); await p.click('.trouble .big'); const r = await until(p, 'live', (s) => s.state === 'live', 40000); check('and Try again uses it, without reloading', r.s?.find.way === 'cpu'); await ctx.close();
+});
+await run('iphone', async () => {
+  const { ctx, p } = await open({ clip: 'sam', scale: 1, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1', view: { width: 393, height: 760 } }); await p.goto(URL_ + GO); await p.click('.big'); const r = await until(p, 'show', (s) => s.people[0]?.state === 'show', 40000);
+  await p.evaluate(() => window.__app.hint()); await p.waitForTimeout(500); await pic(p, '25-iphone-hint'); const t = await p.locator('.install').innerText(); check('iPhone: how to add it to the home screen', !!r.ms && /Share/.test(t) && /Add to Home Screen/.test(t)); await p.click('.install .yes'); check('the hint closes', (await p.locator('.install').count()) === 0); await ctx.close();
+});
+await run('no-download', async () => {
+  const { ctx, p } = await open({ clip: 'sam', scale: 1 }); block = /face_landmarker\.task/; await p.goto(URL_ + '?debug'); await p.waitForTimeout(500); await p.click('.big'); await p.waitForSelector('.trouble', { timeout: 25000 }); const t = await p.locator('.trouble').innerText(); check('broken download is named as one', /download/i.test(t) && /17 MB/.test(t)); await pic(p, '22-no-download');
+  block = null; await p.click('.trouble .big'); const r = await until(p, 'live', (s) => s.state === 'live', 40000); check('works on the next try', !!r.ms); await ctx.close();
 });
 server.close();
 if (log.length) console.log('\nconsole:\n' + [...new Set(log)].slice(0, 20).join('\n'));

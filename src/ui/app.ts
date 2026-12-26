@@ -4,6 +4,7 @@ import { T, vibeLine, vibeName } from '../text.ts';
 import { UI_ICON, VIBE_ICON } from './icons.ts';
 import { Lens } from './lens.ts';
 import type { Shot } from '../capture.ts';
+import { APPLE, INSTALLED } from '../device.ts';
 import type { Problem } from '../camera.ts';
 
 type Kid = Node | string | null | undefined | false;
@@ -18,10 +19,13 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, 
 }
 export interface Handlers {
   start(): void; retry(): void; photo(): void; clipStart(): boolean; clipStop(): void; flip(): void; mute(): void; light(): void; shuffle(): void;
-  pick(id: string | null): void; tap(x: number, y: number): void; share(s: Shot): Promise<boolean>; save(s: Shot): void; closeReview(): void; install(yes: boolean): void; listOpen(): void;
+  pick(id: string | null): void; tap(x: number, y: number): void; share(s: Shot): Promise<boolean>; save(s: Shot): void; closeReview(): void; install(yes: boolean): void; finder(c: Finder): void; listOpen(): void;
 }
 export const CLIP_MAX = 15;
 const HOLD_MS = 260;
+
+export type Finder = 'auto' | 'fast' | 'safe';
+const SHARE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14.5V3.5M8.2 7 12 3.2 15.8 7M8 10.5H5.5V21h13V10.5H16"/></svg>';
 
 export class UI {
   readonly root = document.getElementById('ui')!;
@@ -56,6 +60,14 @@ export class UI {
     };
     step();
   }
+  finder: Finder = 'auto';
+  /** The switch between ways to find faces, as one row of three. */
+  private finderSwitch() {
+    const say = h('p', { class: 'say' }), names = ['auto', 'fast', 'safe'] as Finder[], id = 'finder-' + Math.random().toString(36).slice(2, 7);
+    const row = h('div', { class: 'seg', role: 'radiogroup', 'aria-labelledby': id }, ...names.map((n) => h('button', { role: 'radio', 'data-n': n, onclick: () => { this.finder = n; mark(); this.on.finder(n); } }, T.finder[n][0])));
+    const mark = () => { for (const b of row.children) b.setAttribute('aria-checked', String((b as HTMLElement).dataset.n === this.finder)); say.textContent = T.finder[this.finder][1]; };
+    mark(); return h('div', { class: 'finder' }, h('b', { id }, T.finder.label), row, say);
+  }
   start() {
     const lens = new Lens(), spots: [string, number, number, number][] = [['count', -9, 6, 0], ['starlight', 82, -3, 0.5], ['orbit', 88, 60, 0.9], ['frost', -11, 65, 1.3], ['duck', 39, -17, 1.6], ['dragon', 39, 91, 0.3]];
     const face = h('div', { class: 'hero-lens' }, lens.el as unknown as Node);
@@ -63,7 +75,7 @@ export class UI {
     const s = h('main', { class: 'sheet start' },
       h('div', {}, h('h1', {}, ...T.start.title.map((w) => h('span', {}, w))), h('p', { class: 'lead' }, T.start.lead)),
       h('div', { class: 'stagehand', 'aria-hidden': 'true' }, face),
-      h('footer', {}, h('button', { class: 'big', onclick: () => this.on.start() }, T.start.button), h('p', { class: 'under' }, T.start.sound), h('p', { class: 'privacy' }, T.start.privacy)));
+      h('footer', {}, h('button', { class: 'big', onclick: () => this.on.start() }, T.start.button), h('p', { class: 'under' }, T.start.sound), this.finderSwitch(), h('p', { class: 'privacy' }, T.start.privacy)));
     this.show(s); this.act(lens);
   }
   loading(text: string, k: number, first = false) {
@@ -73,13 +85,13 @@ export class UI {
     }
     s.querySelector('h2')!.textContent = text; s.querySelector('p')!.textContent = first ? T.loading.first : ''; (s.querySelector('i') as HTMLElement).style.setProperty('--k', String(k));
   }
-  trouble(p: Problem) {
+  trouble(p: Problem, details = '') {
     const t = T.problem[p], lens = new Lens(); lens.set(-0.9, 0, 0.5, 0, 0, 0, 0);
-    const installed = matchMedia('(display-mode: standalone)').matches, steps = p === 'refused' && installed ? T.problem.refused.installed : t.steps;
+    const r = T.problem.refused, steps = p !== 'refused' ? t.steps : APPLE ? (INSTALLED ? r.appleInstalled : r.apple) : INSTALLED ? r.installed : r.steps;
     this.hideLive();
-    this.show(h('main', { class: 'sheet trouble', role: 'alert' }, lens.el as unknown as Node, h('h2', {}, t.title), h('p', {}, t.body), steps.length ? h('ol', {}, ...steps.map((x) => h('li', {}, h('span', {}, x)))) : null, h('button', { class: 'big', onclick: () => this.on.retry() }, T.problem.retry)));
+    this.show(h('main', { class: 'sheet trouble', role: 'alert' }, lens.el as unknown as Node, h('h2', {}, t.title), h('p', {}, t.body), steps.length ? h('ol', {}, ...steps.map((x) => h('li', {}, h('span', {}, x)))) : null, p === 'tracker' ? this.finderSwitch() : null, h('button', { class: 'big', onclick: () => this.on.retry() }, T.problem.retry), details ? h('section', { class: 'fine' }, h('h3', {}, T.problem.details), h('pre', {}, details)) : null));
   }
-  private hideLive() { this.live?.remove(); this.live = null; this.marks.clear(); this.card = this.note = this.tip = null; }
+  private hideLive() { this.live?.remove(); this.live = null; this.marks.clear(); this.card = this.note = this.tip = null; this.noteWhy = ''; }
 
   startLive() {
     cancelAnimationFrame(this.raf); this.demo = null; this.screen?.remove(); this.screen = null;
@@ -143,9 +155,11 @@ export class UI {
     this.cardTimer = window.setTimeout(() => { c.classList.add('off'); setTimeout(() => c.remove(), 300); if (this.card === c) this.card = null; }, 3200);
   }
   get cardUp() { return !!this.card; }
-  nobody(on: boolean) {
-    if (on === !!this.note || !this.live) return;
-    if (!on) { this.note!.remove(); this.note = null; return; }
+  private noteWhy = '';
+  /** Nobody in view, or the face finder is being restarted. */
+  nobody(on: boolean, mending = false) {
+    const why = on ? (mending ? 'mending' : 'nobody') : ''; if (why === this.noteWhy || !this.live) return;
+    this.noteWhy = why; this.note?.remove(); this.note = null; if (!on) return;
     this.card?.remove(); this.card = null; this.setTip(null);
     this.note = h('div', { class: 'note', role: 'status' }, this.noteLens.el as unknown as Node, h('b', {}, T.live.nobody), h('span', {}, T.live.nobodyMore)); this.live.append(this.note);
   }
@@ -185,10 +199,10 @@ export class UI {
     this.cover(el, close);
     if (media instanceof HTMLVideoElement) media.play().catch(() => { media.muted = true; void media.play().catch(() => {}); });
   }
-  install(on: boolean) {
+  install(on: boolean, byHand = false) {
     this.parts.install?.remove(); if (!on || !this.live) return;
     const done = (y: boolean) => { this.parts.install?.remove(); this.on.install(y); };
-    this.live.append((this.parts.install = h('div', { class: 'install', role: 'dialog', 'aria-label': T.install.title }, h('div', {}, h('b', {}, T.install.title), h('p', {}, T.install.body)), h('button', { onclick: () => done(false) }, T.install.no), h('button', { class: 'yes', onclick: () => done(true) }, T.install.yes))));
+    this.live.append((this.parts.install = h('div', { class: 'install', role: 'dialog', 'aria-label': T.install.title }, h('div', {}, h('b', {}, T.install.title), h('p', {}, T.install.body), byHand ? h('p', { class: 'by-hand' }, h('i', { html: SHARE_ICON, 'aria-hidden': 'true' }), T.install.apple) : null), byHand ? null : h('button', { onclick: () => done(false) }, T.install.no), h('button', { class: byHand ? 'yes one' : 'yes', onclick: () => done(true) }, byHand ? T.install.ok : T.install.yes))));
   }
   debug(text: string) { let d = this.parts.debug; if (!d) { d = this.parts.debug = h('div', { class: 'debug', 'aria-hidden': 'true' }); this.root.append(d); } d.textContent = text; }
 }

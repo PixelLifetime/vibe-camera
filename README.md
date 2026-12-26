@@ -15,8 +15,23 @@ npm run dev        # http://localhost:5199
 npm run build      # finished app in dist/, plain files for any https host
 npm run preview    # serves dist/
 ```
-A camera needs a secure address: `localhost` or `https`. Add `?debug` for speeds, expression bars and scores,
-`?delegate=cpu` or `?delegate=gpu` to choose what tracks the face.
+A camera needs a secure address: `localhost` or `https`. Add `?debug` for speeds, expression bars and scores.
+
+## Ways to find faces
+Phones differ. On a Galaxy S25 Plus the graphics chip gave wrong points and then failed, while the processor worked. So the
+app has four ways, in `src/core/engine.ts`: the processor, the graphics chip, the processor with plain pixels, and the
+processor without a second thread. The start screen and the trouble screen have a switch:
+
+- **Auto** starts on the processor. Only where that is slow does it try the graphics chip, on a picture with a known face.
+- **Faster** starts on the graphics chip.
+- **Safer** starts on the processor and keeps the graphics chip for last.
+
+Whichever is chosen, a way that fails, hangs or gives wrong points is replaced while the camera picture goes on. An address
+wins over the switch: `?find=cpu`, `gpu`, `plain`, `page` or `auto` (`?delegate=cpu` and `gpu` still work). To see a
+breakdown on purpose, open for example `?debug&find=gpu&fault=gpu:hang:5`; `src/core/fault.ts` lists the kinds.
+
+`node tools/e2e.mjs` runs the app in Chromium with a film as its camera and breaks the tracking in each of these ways.
+`tools/safari-engine.py` runs it in WebKit, the engine of Safari. An iPhone needs iOS 16.4 or newer.
 
 ## Where things are
 | Folder | What |
@@ -37,4 +52,4 @@ then choose that branch under Settings, Pages. `tools/deploy.sh` does the push.
 
 ## Credits
 Full license texts are in `public/licenses`. Face tracking: MediaPipe Tasks Vision and its face model, Apache 2.0. Drawing: three.js, MIT. Fonts: Unbounded and Onest, SIL OFL.
-Filters, songs, icons and sounds are our own. Test people (not shipped): Microsoft Rocketbox, MIT.
+Filters, songs, icons and sounds are our own. Test people: Microsoft Rocketbox, MIT; one small picture of one of them ships with the app, to check the face tracking.

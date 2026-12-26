@@ -6,8 +6,10 @@ import { FaceBook } from './core/faces.ts';
 import { measureRoom } from './core/room.ts';
 import { damp } from './core/smooth.ts';
 import { Stage } from './core/stage.ts';
-import { Tracker } from './core/tracker.ts';
-import type { Delegate } from './core/detector.ts';
+import type { WayId } from './core/engine.ts';
+import { arrived, DownloadError } from './core/program.ts';
+import { Tracker, type TrackResult } from './core/tracker.ts';
+import { APPLE, INSTALLED } from './device.ts';
 import { Director } from './director.ts';
 import { readGlasses, readRoom } from './match.ts';
 import { Player } from './music/player.ts';
@@ -20,6 +22,7 @@ import { VIBES, Wardrobe } from './wardrobe.ts';
 const BASE = import.meta.env.BASE_URL;
 const query = new URLSearchParams(location.search);
 const DEBUG = query.has('debug');
+declare const __BUILD__: string;
 /** Always wait for the tracking, however slow: for test pictures on a computer without graphics. */
 const LOCK = query.has('lock');
 document.documentElement.lang = LANG;
@@ -48,18 +51,26 @@ const ui = new UI({
   share: async (s) => { try { await navigator.share({ files: [asFile(s)], title: T.review.shareText }); return true; } catch (e) { return (e as DOMException).name === 'AbortError'; } },
   save, closeReview: () => { resumeAll(); setTimeout(offerInstall, 900); },
   install: (yes) => { if (yes) void installer?.prompt(); installer = null; try { localStorage.setItem('install-asked', String(Date.now())); } catch { /* private mode */ } },
+  finder: (c) => { try { localStorage.setItem('finder', c); } catch { /* private mode */ } if (state === 'start' || state === 'trouble') { trying?.stop(); tracker = null; trackerReady = null; if (state === 'start') loadTracker().catch(() => {}); } },
   listOpen: () => { for (const id of VIBES) void wardrobe.def(id).catch(() => {}); },
 });
+try { const f = localStorage.getItem('finder'); if (f === 'fast' || f === 'safe') ui.finder = f; } catch { /* private mode */ }
 ui.vibes = VIBES; ui.colors = (id) => wardrobe?.defs.get(id)?.colors ?? ['#ff5a36', '#ffe9b0'];
 
 // ---------------------------------------------------------------- starting
 const timing: Record<string, number> = {};
 let trackerReady: Promise<void> | null = null;
+/** An address that asks for a way (?find=gpu, ?delegate=cpu) wins over the switch. Faults on purpose are for the end-to-end test (?debug&fault=...). */
+const ASKED = (query.get('find') ?? query.get('delegate')?.toLowerCase()) as WayId | 'auto' | undefined;
+let faults = DEBUG ? query.get('fault') ?? '' : '';
 function loadTracker() {
-  const t = new Tracker(), t0 = performance.now();
-  return (trackerReady ??= t.init(BASE, (query.get('delegate')?.toUpperCase() as Delegate) || 'auto').then(() => { tracker = t; t.onResult = seen; t.onFatal = () => fail('tracker'); timing.tracker = Math.round(performance.now() - t0); })
-    .catch((e) => { trackerReady = null; throw e; }));
+  if (trackerReady) return trackerReady;
+  const t = new Tracker(), t0 = performance.now(); trying = t;
+  t.onFatal = () => { if (tracker === t) { t.stop(); tracker = null; trackerReady = null; if (state === 'live') fail('tracker'); } };
+  return (trackerReady = t.init(BASE, ASKED ?? ({ auto: 'auto', fast: 'gpu', safe: 'cpu' } as const)[ui.finder], faults).then(() => { if (trying !== t) return; tracker = t; timing.tracker = Math.round(performance.now() - t0); }).catch((e) => { if (trying === t) trackerReady = null; throw e; }));
 }
+/** The last tracker, for its notes when it failed. */
+let trying: Tracker | null = null;
 async function begin() {
   if (state === 'opening') return; state = 'opening';
   const first = !navigator.serviceWorker?.controller;
@@ -72,25 +83,30 @@ async function begin() {
       director.readGlasses = (f) => { try { return readGlasses(camera.video, f, camera.video.videoWidth, camera.video.videoHeight, camera.mirror); } catch { return 0; } };
       if ((navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as any).deviceMemory ?? 8) <= 3) wardrobe.detail = 0.6;
     }
-    let t0 = performance.now();
-    const loading = loadTracker(); loading.catch(() => {});
+    const t0 = performance.now(), loading = loadTracker(); loading.catch(() => {});
     await camera.open(); timing.camera = Math.round(performance.now() - t0);
-    t0 = performance.now(); let k = 0.35; ui.loading(T.loading.tracker, k, first);
-    const creep = setInterval(() => { k += (0.95 - k) * 0.06; ui.loading(T.loading.tracker, k, first); }, 300);
-    try { await loading; } catch (e) { throw new CameraError('tracker', e); } finally { clearInterval(creep); }
+    let k = 0;
+    const progress = () => { const a = arrived(); if (a >= 1) k += (1 - k) * 0.06; ui.loading(a < 1 ? T.loading.tracker : T.loading.trying, 0.12 + a * 0.63 + k * 0.23, first); };
+    progress(); const creep = setInterval(progress, 200);
+    try { await loading; } catch (e) { throw new CameraError(e instanceof DownloadError ? 'download' : 'tracker', e); } finally { clearInterval(creep); }
     resize(); shape(); state = 'live'; halted = false; ui.startLive(); ui.setMuted(player.muted); showCamera();
     last = performance.now(); lonely = 0; startLoop(); void keepAwake();
     void afterStart();
   } catch (e) { console.warn(e); fail(e instanceof CameraError ? e.problem : 'unsupported'); }
 }
-function fail(p: Problem) { state = 'trouble'; stopLoop(); if (clip.active) void clip.stop(''); camera.close(); player.stop(); void player.pause(); ui.trouble(p); }
+function fail(p: Problem) { state = 'trouble'; stopLoop(); if (clip.active) void clip.stop(''); camera.close(); player.stop(); void player.pause(); ui.trouble(p, p === 'tracker' ? smallPrint() : ''); }
+/** For a screenshot: what this phone is and what went wrong, with nothing about the person. */
+function smallPrint() {
+  const v = camera.size, ua = navigator.userAgent, L = [`Version ${__BUILD__}`, `Graphics: ${stage?.chip ?? 'none'}`, `Browser: ${(ua.match(/(Chrome|Firefox|Version|SamsungBrowser)\/[\d]+/g) ?? [ua.slice(0, 60)]).join(' ')}, ${ua.match(/Android \d+|iPhone OS \d+|Windows|Mac OS X|Linux/)?.[0] ?? ''}`, `Camera: ${v[0]} x ${v[1]}`];
+  return [...L, ...(trying?.notes.slice(-4) ?? [])].join('\n');
+}
 /** Quiet work once the camera runs: the rest of the vibes, their songs, and the offline copy. */
 async function afterStart() {
   await new Promise((ok) => setTimeout(ok, 2500));
   for (const id of VIBES) { await wardrobe.def(id).catch(() => {}); await new Promise((ok) => setTimeout(ok, 60)); }
   cacheRest();
 }
-const { cacheRest } = registerWorker(() => state === 'start');
+const { cacheRest } = registerWorker(() => state === 'start', player.ext);
 
 // ---------------------------------------------------------------- picture and tracking
 /** Three copies of the camera picture take turns: one on screen, one at the detector, one free. */
@@ -102,37 +118,46 @@ const slots: Slot[] = Array.from({ length: 3 }, () => {
   Object.assign(tex, { isVideoTexture: true, update() {} });
   return { tex, id: 0, busy: false, at: 0 };
 });
-let shown: Slot | null = null, frameId = 0, fresh = false, sentAt = 0, lastSeenAt = 0, lonely = 0;
+let shown: Slot | null = null, frameId = 0, fresh = false, sentAt = 0, lastSeenAt = 0, lonely = 0, answeredAt = 0;
 /** Locked: each picture waits for its own tracking, so filters sit perfectly. Off when detection is too slow for that. */
 let locked = true;
+/** No answer for a while: the picture goes on without one, and the filters fade instead of standing beside the face. */
+let stale = false;
 const ahead = new LookAhead();
 function upload(s: Slot) { s.tex.needsUpdate = true; stage.renderer.initTexture(s.tex); s.at = performance.now(); }
-function put(s: Slot) { shown = s; stage.showFrame(s.tex); }
+let shows = 0;
+function put(s: Slot) { shown = s; shows++; stage.showFrame(s.tex); }
 
 function takeFrame(now: number) {
-  if (!fresh || !tracker) return;
-  const empty = lonely > 0.6, pause = empty ? (lonely > 5 ? 260 : 120) : 0, detect = !tracker.busy && now - sentAt >= pause, show = !locked || empty || !shown;
+  if (!fresh) return;
+  const empty = lonely > 0.6, pause = empty ? (lonely > 5 ? 260 : 120) : 0, detect = !!tracker && !tracker.busy && now - sentAt >= pause, show = !locked || empty || stale || !shown;
   if (!detect && !show) return;
   fresh = false;
   const s = slots.find((x) => !x.busy && x !== shown); if (!s) return;
   upload(s);
   if (show) put(s);
-  if (detect) {
-    s.id = ++frameId; s.busy = true; sentAt = now;
-    void tracker.send(camera.video, s.id, camera.mirror).then((ok) => { if (!ok) s.busy = false; });
-  }
+  if (!detect) return;
+  const id = (s.id = ++frameId), asked = tracker!.send(camera.video, id, camera.mirror); if (!asked) return;
+  s.busy = true; sentAt = now;
+  void asked.then((r) => { if (s.id !== id) return; s.busy = false; if (r) seen(r, s); });
 }
-function seen(r: Parameters<Tracker['onResult']>[0]) {
-  const s = slots.find((x) => x.busy && x.id === r.id); if (s) s.busy = false;
-  if (state !== 'live' || !s) return;
-  const at = s.at, dt = lastSeenAt ? Math.min(0.5, (at - lastSeenAt) / 1000) : 0.033; lastSeenAt = at;
+function seen(r: TrackResult, s: Slot) {
+  if (state !== 'live') return;
+  const at = s.at, dt = lastSeenAt ? Math.min(0.5, (at - lastSeenAt) / 1000) : 0.033; lastSeenAt = at; answeredAt = performance.now();
+  if (stale) { stale = false; book.list.forEach((f) => { f.gone = Math.max(f.gone, 0.5); }); }
   ahead.restore(book.list);
   book.update(r.faces, r.w, r.h, dt);
   ahead.measured(book.list, at);
   if (r.faces.length) lonely = 0;
-  const rate = LOCK ? 0 : tracker!.avg; if (locked && rate > 62) locked = false; else if (!locked && rate < 45) locked = true;
+  const rate = LOCK ? 0 : tracker?.avg ?? 0; if (locked && rate > 70) locked = false; else if (!locked && rate < 52) locked = true;
   if (locked && r.faces.length) put(s);
   stats.results++;
+}
+/** Runs with each drawn picture, answers or not. */
+function waitForAnswers(now: number, dt: number) {
+  const patience = Math.max(350, Math.min(1000, (tracker?.avg ?? 0) * 5));
+  if (!LOCK && now - answeredAt > patience && now - startedAt > patience && lonely < 0.6) stale = true;
+  if (stale) for (const f of book.list) { f.gone += dt; f.clearEvents(); }
 }
 function look() {
   const v = camera.video, f = director.lead?.face, w = v.videoWidth, h = v.videoHeight; if (!w) return;
@@ -142,11 +167,11 @@ function look() {
 }
 
 // ---------------------------------------------------------------- the loop
-let raf = 0, vfc = 0, last = 0, clock = 0, lookT = 9, wantPhoto = false, tapped = false, liveFor = 0, reveals = 0;
+let raf = 0, vfc = 0, last = 0, startedAt = 0, clock = 0, lookT = 9, wantPhoto = false, tapped = false, liveFor = 0, reveals = 0;
 const stats = { frames: 0, results: 0, t: 0, fps: 0, rps: 0, draw: 0 };
 function onVideoFrame() { fresh = true; if (state === 'live') vfc = camera.video.requestVideoFrameCallback(onVideoFrame); }
 function startLoop() {
-  stopLoop(); raf = requestAnimationFrame(tick);
+  stopLoop(); raf = requestAnimationFrame(tick); startedAt = answeredAt = performance.now(); stale = false;
   if ('requestVideoFrameCallback' in camera.video) vfc = camera.video.requestVideoFrameCallback(onVideoFrame);
 }
 function stopLoop() { cancelAnimationFrame(raf); if (vfc) camera.video.cancelVideoFrameCallback?.(vfc); raf = vfc = 0; }
@@ -160,6 +185,7 @@ function tick(now: number) {
   last = now; dt = Math.min(0.1, Math.max(0.001, dt)); clock += dt; liveFor += dt;
   if (!vfc) fresh = true;
   lonely += dt;
+  waitForAnswers(now, dt);
   takeFrame(now);
   book.tick(dt, 2.5);
   if (!locked) ahead.apply(book.list, now); else ahead.restore(book.list);
@@ -189,7 +215,7 @@ function overlayUI(dt: number) {
   const l = director.lead, away = book.list.every((f) => f.gone > 0.5);
   ui.copyFace(l && l.face.gone < 0.5 ? l.face.expr : null, clock);
   if (l?.state === 'show') ui.setCurrent(l.vibe, l.pinned);
-  ui.nobody(away && lonely > 1.6 && !clip.active);
+  ui.nobody(away && lonely > 1.6 && !clip.active, !!tracker?.mending);
   player.hush(away && lonely > 2.2); if (away && lonely > 9 && player.playing && !clip.active) player.stop();
   tips(dt, l?.state === 'show' ? l.t : 0);
   if (clip.active) { ui.recording(clip.seconds); if (clip.seconds >= CLIP_MAX) { ui.dropHold(); void stopClip(); } }
@@ -211,7 +237,7 @@ function resize() {
   // The camera gives about 720 x 1280, so far finer drawing would only cost battery.
   top = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(1_500_000 / (innerWidth * innerHeight))); ratio = ratio === 1 ? top : Math.min(ratio, top); apply();
 }
-function shape() { const v = camera.video; if (stage && v.videoWidth) { stage.setVideo(v.videoWidth, v.videoHeight, camera.mirror); shown = null; slots.forEach((s) => (s.busy = false)); fresh = true; } }
+function shape() { const v = camera.video; if (stage && v.videoWidth) { stage.setVideo(v.videoWidth, v.videoHeight, camera.mirror); shown = null; slots.forEach((s) => { s.busy = false; s.id = 0; }); tracker?.forget(); fresh = true; } }
 addEventListener('resize', resize); screen.orientation?.addEventListener?.('change', () => setTimeout(resize, 60));
 camera.onShape = shape; camera.onLost = () => { if (state === 'live' && !document.hidden) fail('lost'); };
 
@@ -251,14 +277,14 @@ async function stopClip() {
 }
 let lastShot: Shot | null = null;
 function open(s: Shot, vibe: string | null) { lastShot = s; halted = true; player.under(true); ui.review(s, vibe, canShare(s)); }
-function resumeAll() { lastShot = null; halted = false; player.under(false); last = performance.now(); }
+function resumeAll() { lastShot = null; halted = false; player.under(false); last = answeredAt = performance.now(); }
 
 let installer: { prompt(): Promise<unknown> } | null = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e as unknown as typeof installer; });
 function offerInstall() {
-  if (!installer || state !== 'live' || ui.covered || clip.active || reveals < 2 || liveFor < 40) return;
+  if (!(installer || (APPLE && !INSTALLED)) || state !== 'live' || ui.covered || clip.active || reveals < 2 || liveFor < 40) return;
   try { if (Date.now() - Number(localStorage.getItem('install-asked') ?? 0) < 12 * 864e5) return; } catch { return; }
-  ui.install(true);
+  ui.install(true, !installer);
 }
 
 // ---------------------------------------------------------------- battery
@@ -281,15 +307,15 @@ function debug(dt: number) {
   stats.frames++; stats.t += dt; if (stats.t < 0.5) return;
   stats.fps = stats.frames / stats.t; stats.rps = stats.results / stats.t; stats.frames = stats.results = stats.t = 0;
   const f = director.lead?.face, bar = (v: number) => '#'.repeat(Math.round(v * 10)).padEnd(10, '.');
-  const L = [`draw ${stats.fps.toFixed(0)}/s ${stats.draw.toFixed(1)} ms  x${ratio.toFixed(2)}${slow ? ' slow' : ''}`, `find ${stats.rps.toFixed(0)}/s ${tracker!.avg.toFixed(0)} ms ${tracker!.delegate} ${locked ? 'locked' : 'live'}`, `video ${camera.video.videoWidth}x${camera.video.videoHeight}  faces ${book.list.length}`, `calls ${stage.renderer.info.render.calls}  tri ${stage.renderer.info.render.triangles}`,
+  const L = [`draw ${stats.fps.toFixed(0)}/s ${stats.draw.toFixed(1)} ms  x${ratio.toFixed(2)}${slow ? ' slow' : ''}`, `find ${stats.rps.toFixed(0)}/s ${(tracker?.avg ?? 0).toFixed(0)} ms ${tracker?.way} ${stale ? 'no answer' : locked ? 'locked' : 'live'}`, `video ${camera.video.videoWidth}x${camera.video.videoHeight}  faces ${book.list.length}`, `calls ${stage.renderer.info.render.calls}  tri ${stage.renderer.info.render.triangles}`,
     `room ${Object.entries(director.room).map(([k, v]) => k[0] + k[1] + ' ' + v.toFixed(2)).join(' ')}`];
   if (f) for (const [k, v] of Object.entries(f.expr)) L.push(`${bar(v)} ${k}`);
   for (const s of director.scores.slice(0, 6)) L.push(`${s.total.toFixed(2)} (${s.fit.toFixed(2)}) ${s.id}`);
   ui.debug(L.join('\n'));
 }
 /** For the end-to-end test only. */
-if (DEBUG) (window as any).__app = { get state() { return { state, halted, timing, faces: book.list.length, people: director?.people.map((p) => ({ id: p.face.id, state: p.state, vibe: p.vibe, reveal: p.rig.reveal, t: p.t })) ?? [], lead: director?.lead?.vibe ?? null, playing: player.playing, audio: { time: player.time, level: player.meterLevel, running: player.running }, find: { ms: tracker?.avg, delegate: tracker?.delegate, rps: stats.rps }, draw: { fps: stats.fps, ms: stats.draw, ratio, slow, locked }, scores: director?.scores, traits: director?.traits, clipType: ClipRecorder.type, shot: lastShot && { kind: lastShot.kind, type: lastShot.blob.type, size: lastShot.blob.size, name: lastShot.name } }; }, director, get shot() { return lastShot; }, wardrobe: () => wardrobe };
+if (DEBUG) (window as any).__app = { hint: () => ui.install(true, true), faults: (f: string) => { faults = f; }, get state() { return { state, halted, timing, faces: book.list.length, people: director?.people.map((p) => ({ id: p.face.id, state: p.state, vibe: p.vibe, reveal: p.rig.reveal, t: p.t })) ?? [], lead: director?.lead?.vibe ?? null, playing: player.playing, audio: { time: player.time, level: player.meterLevel, running: player.running }, shows: shows, slots: slots.filter((x) => x.busy).length, find: { ms: tracker?.avg, way: tracker?.way ?? null, stale, notes: trying?.notes, asked: frameId, rps: stats.rps }, draw: { fps: stats.fps, ms: stats.draw, ratio, slow, locked }, scores: director?.scores, traits: director?.traits, clipType: ClipRecorder.type, shot: lastShot && { kind: lastShot.kind, type: lastShot.blob.type, size: lastShot.blob.size, name: lastShot.name } }; }, director, get shot() { return lastShot; }, wardrobe: () => wardrobe };
 
 ui.start();
-// Fetch what the start needs while the person reads the first screen.
-setTimeout(() => { for (const f of ['models/face_landmarker.task', 'mp/vision_wasm_module_internal.wasm', 'mp/vision_wasm_module_internal.js']) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = BASE + f; if (!(navigator as any).connection?.saveData) document.head.append(l); } }, 600);
+// Fetch what the start needs and try it out while the person reads the first screen.
+setTimeout(() => { if (!(navigator as any).connection?.saveData) loadTracker().catch(() => {}); }, 600);
