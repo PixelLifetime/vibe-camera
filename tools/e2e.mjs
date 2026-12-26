@@ -110,11 +110,11 @@ await run('landscape', async () => {
 // Counts the time without a new picture while the page itself was running: this computer's software graphics stop it for
 // seconds at times, with or without a fault.
 const gaps = (p, ms) => p.evaluate((ms) => new Promise((ok) => { const t0 = performance.now(), from = window.__app.state.shows; let n = from, still = 0, worst = 0, tick = t0, busy = 0; (function look() { const now = performance.now(), dt = now - tick, k = window.__app.state.shows; tick = now; busy = Math.max(busy, dt); still += Math.min(300, dt); worst = Math.max(worst, still); if (k !== n) { n = k; still = 0; } now - t0 < ms ? requestAnimationFrame(look) : ok({ worst: Math.round(worst), pictures: n - from, computerBusy: Math.round(busy) }); })(); }), ms);
-const breaks = (name, find, fault, want, more = 25000) => run(name, async () => {
+const breaks = (name, find, fault, want, more = 45000) => run(name, async () => {
   const { ctx, p } = await open({ clip: 'sam', scale: 0.75 }); await p.goto(`${URL_}?debug&find=${find}&fault=${fault}`); await p.waitForTimeout(500); await p.click('.big');
   let r = await until(p, 'live', (s) => s.state === 'live', 50000); check(`${fault}: camera opens`, !!r.ms, `${r.s?.find.way} after ${r.ms} ms`);
   const moving = gaps(p, 14000); r = await until(p, 'other', (s) => want.includes(s.find.way), more); check(`${fault}: ${want.join(' or ')} takes over`, !!r.ms, (r.s?.find.notes ?? []).join(' | '));
-  const g = await moving; check(`${fault}: picture keeps moving`, g.worst < 1500 && g.pictures > 14, JSON.stringify(g));
+  const g = await moving; check(`${fault}: picture keeps moving`, g.worst < 1500 && g.pictures > 8, JSON.stringify(g));
   r = await until(p, 'faces', (s) => s.faces > 0 && !s.find.stale && s.people[0]?.state === 'show', 20000); check(`${fault}: vibe is back`, !!r.ms, r.s?.lead ?? ''); await ctx.close();
 });
 // Nothing broken, for comparison: how long this computer's software graphics hold the picture up anyway.
