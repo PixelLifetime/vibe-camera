@@ -1,3 +1,4 @@
+import './core/own-address.ts';
 import * as THREE from 'three';
 import { Camera, CameraError, type Problem } from './camera.ts';
 import { asFile, canShare, ClipRecorder, photo, save, type Shot } from './capture.ts';

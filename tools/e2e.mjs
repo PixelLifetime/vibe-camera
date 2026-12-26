@@ -19,8 +19,9 @@ await new Promise((ok) => server.listen(0, ok)); const port = server.address().p
 const exe = await chromium.executablePath(), drop = /single-process|disable-web-security|AudioService|no-zygote/;
 const results = []; const check = (name, ok, note = '') => { results.push({ name, ok, note }); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${note !== '' ? '  ' + note : ''}`); };
 const log = [];
-async function open({ clip, view = { width: 412, height: 915 }, refuse = false, dir, scale = 1.5, camera = true }) {
+async function open({ netlog, clip, view = { width: 412, height: 915 }, refuse = false, dir, scale = 1.5, camera = true }) {
   const flags = [...chromium.args.filter((a) => !drop.test(a)), '--autoplay-policy=user-gesture-required', ...(camera ? ['--use-fake-device-for-media-stream', ...(clip ? [`--use-file-for-fake-video-capture=${CLIPS}/${clip}.mjpeg`] : [])] : [])];
+  if (netlog) flags.push(`--log-net-log=${netlog}`, '--net-log-capture-mode=IncludeSensitive');
   if (!refuse && camera) flags.push('--use-fake-ui-for-media-stream');
   const ctx = await pw.launchPersistentContext(dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-')), { executablePath: exe, headless: true, args: flags, viewport: view, deviceScaleFactor: scale, hasTouch: true, isMobile: true, acceptDownloads: true });
   const p = ctx.pages()[0] ?? (await ctx.newPage());
@@ -69,6 +70,14 @@ await run('main', async () => {
   down = true; server.closeAllConnections?.(); await p.reload(); await p.waitForTimeout(700); check('start screen opens offline', await p.locator('.big').isVisible(), `${k} files stored`);
   await p.click('.big'); r = await until(p, 'live', (s) => s.people[0]?.state === 'show', 60000); check('works offline', !!r.ms, `${r.s?.lead}`); check('mute is remembered', await p.locator('[aria-label="Turn sound on"]').isVisible());
   down = false; await ctx.close();
+});
+// The browser's own network record holds each request, whoever made it: page, workers, service worker, and on closing.
+await run('private', async () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'net-')), 'net.json'), { ctx, p } = await open({ clip: 'ana', scale: 1, netlog: file }); await p.goto(URL_ + GO); await p.click('.big');
+  const r = await until(p, 'show', (s) => s.people[0]?.state === 'show', 45000), t0 = Date.now(); await p.waitForTimeout(70000); const s = await st(p); check('tracks for over a minute', !!r.ms && s.faces > 0, `${Math.round((Date.now() - t0) / 1000)} s`);
+  await p.close(); await new Promise((ok) => setTimeout(ok, 2500)); await ctx.close(); await new Promise((ok) => setTimeout(ok, 1000));
+  const hosts = {}; for (const m of fs.readFileSync(file, 'utf8').matchAll(/"url":"((?:https?|wss?):\/\/[^"\/]+)/g)) hosts[m[1]] = (hosts[m[1]] ?? 0) + 1;
+  const other = Object.keys(hosts).filter((h) => h !== `http://localhost:${port}`); check('contacts no address but its own', hosts[`http://localhost:${port}`] > 20 && !other.length, JSON.stringify(hosts));
 });
 await run('groups', async () => {
   const { ctx, p } = await open({ clip: 'five', scale: 1 }); await p.goto(URL_ + GO); await p.click('.big');

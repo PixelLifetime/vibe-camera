@@ -4,6 +4,10 @@ A phone web app: point the camera at someone, and their face gets a funny 3D fil
 for that vibe. 16 vibes, up to five people at once, photos and clips with sound. Everything runs on the phone; no picture
 leaves it unless you share one.
 
+The app contacts only the address it is loaded from. MediaPipe, the face tracking library, normally reports its speed and use
+to Google; `tools/quiet-tracker.ts` takes that out of the build, and the build stops if it ever comes back. Whoever hosts the
+app (GitHub, for GitHub Pages) can see that someone loaded it, as with any website.
+
 ## Run
 ```
 npm install

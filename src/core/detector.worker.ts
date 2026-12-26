@@ -1,3 +1,4 @@
+import './own-address.ts';
 import { Detector } from './detector.ts';
 const det = new Detector();
 self.onmessage = async (e: MessageEvent) => {

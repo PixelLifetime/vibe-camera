@@ -36,6 +36,7 @@ self.addEventListener('message', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
+  if (u.origin !== self.location.origin) return e.respondWith(Response.error());   // no other address, for the page or its worker
   if (e.request.method !== 'GET' || !u.href.startsWith(HOME)) return;
   let f = decodeURIComponent(u.href.slice(HOME.length).split(/[?#]/)[0]);
   if (e.request.mode === 'navigate' && !FILES[f]) f = 'index.html';
