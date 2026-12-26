@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Vibe Camera",
+  "short_name": "Vibe Camera",
+  "description": "Point your phone at someone and their face gets a funny filter with music to match.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#ffcb3d",
+  "theme_color": "#ffcb3d",
+  "categories": ["photo", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
