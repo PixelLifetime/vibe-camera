@@ -18,7 +18,7 @@ npm run preview    # serves dist/
 A camera needs a secure address: `localhost` or `https`. Add `?debug` for speeds, expression bars and scores.
 
 ## Ways to find faces
-Phones differ. On a Galaxy S25 Plus the graphics chip gave wrong points and then failed, while the processor worked. So the
+Phones differ. On one recent phone, tracking on the graphics chip failed after a few pictures, while the processor worked. So the
 app has four ways, in `src/core/engine.ts`: the processor, the graphics chip, the processor with plain pixels, and the
 processor without a second thread. The start screen and the trouble screen have a switch:
 

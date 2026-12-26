@@ -145,7 +145,7 @@ await run('switch', async () => {
   await p.click('.big'); let r = await until(p, 'live', (s) => s.state === 'live', 40000); check('Safer uses the processor', r.s?.find.way === 'cpu');
   await p.goto(URL_ + '?debug&find=plain'); check('kept after closing', (await on()) === 'Safer'); await p.click('.big'); r = await until(p, 'live', (s) => s.state === 'live', 40000); check('an address that asks for a way wins', r.s?.find.way === 'plain'); await ctx.close();
 });
-await run('s25', async () => {
+await run('known-chip', async () => {
   const { ctx, p } = await open({ clip: 'sam', scale: 1, chip: 'ANGLE (Qualcomm, Adreno (TM) 830, OpenGL ES 3.2)' }); await p.goto(URL_ + '?debug&fault=cpu:slow:-1'); await p.waitForTimeout(400); await p.click('.big'); const r = await until(p, 'live', (s) => s.state === 'live', 50000), n = await p.evaluate(() => window.__workers);
   check('Auto on the graphics chip that failed: processor, chip not tried', r.s?.find.way === 'cpu' && n === 1, `${r.s?.find.way}, ${n} tried`); await ctx.close();
 });
