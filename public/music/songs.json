@@ -1,0 +1,634 @@
+{
+ "count": {
+  "title": "Midnight Count",
+  "bpm": 138,
+  "beatsPerBar": 3,
+  "bars": 32,
+  "key": "D harmonic minor",
+  "ogg": "count.ogg",
+  "m4a": "count.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 41.989125,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 8,
+    "name": "A2"
+   },
+   {
+    "bar": 16,
+    "name": "B"
+   },
+   {
+    "bar": 24,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "count.sting.ogg",
+   "m4a": "count.sting.m4a",
+   "duration": 1.75
+  },
+  "react": {
+   "ogg": "count.react.ogg",
+   "m4a": "count.react.m4a",
+   "duration": 1.5
+  }
+ },
+ "countdown": {
+  "title": "Countdown",
+  "bpm": 128,
+  "beatsPerBar": 4,
+  "bars": 20,
+  "key": "C major",
+  "ogg": "countdown.ogg",
+  "m4a": "countdown.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 37.75,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   },
+   {
+    "bar": 16,
+    "name": "D"
+   }
+  ],
+  "sting": {
+   "ogg": "countdown.sting.ogg",
+   "m4a": "countdown.sting.m4a",
+   "duration": 1.75
+  },
+  "react": {
+   "ogg": "countdown.react.ogg",
+   "m4a": "countdown.react.m4a",
+   "duration": 1.591
+  }
+ },
+ "dragon": {
+  "title": "Dragon Mood",
+  "bpm": 140,
+  "beatsPerBar": 4,
+  "bars": 24,
+  "key": "D phrygian",
+  "ogg": "dragon.ogg",
+  "m4a": "dragon.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 41.392854,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 16,
+    "name": "C"
+   },
+   {
+    "bar": 20,
+    "name": "D"
+   }
+  ],
+  "sting": {
+   "ogg": "dragon.sting.ogg",
+   "m4a": "dragon.sting.m4a",
+   "duration": 1.75
+  },
+  "react": {
+   "ogg": "dragon.react.ogg",
+   "m4a": "dragon.react.m4a",
+   "duration": 1.6
+  }
+ },
+ "dream": {
+  "title": "Counting Sheep",
+  "bpm": 72,
+  "beatsPerBar": 4,
+  "bars": 12,
+  "key": "Eb major",
+  "ogg": "dream.ogg",
+  "m4a": "dream.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 40.25,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   }
+  ],
+  "sting": {
+   "ogg": "dream.sting.ogg",
+   "m4a": "dream.sting.m4a",
+   "duration": 1.75
+  },
+  "react": {
+   "ogg": "dream.react.ogg",
+   "m4a": "dream.react.m4a",
+   "duration": 1.7
+  }
+ },
+ "duck": {
+  "title": "Bath Time",
+  "bpm": 116,
+  "beatsPerBar": 4,
+  "bars": 20,
+  "key": "F major",
+  "ogg": "duck.ogg",
+  "m4a": "duck.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 41.629312,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   },
+   {
+    "bar": 16,
+    "name": "D"
+   }
+  ],
+  "sting": {
+   "ogg": "duck.sting.ogg",
+   "m4a": "duck.sting.m4a",
+   "duration": 1.75
+  },
+  "react": {
+   "ogg": "duck.react.ogg",
+   "m4a": "duck.react.m4a",
+   "duration": 1.4
+  }
+ },
+ "frost": {
+  "title": "Frost Monarch",
+  "bpm": 80,
+  "beatsPerBar": 4,
+  "bars": 16,
+  "key": "B minor",
+  "ogg": "frost.ogg",
+  "m4a": "frost.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 48.25,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "frost.sting.ogg",
+   "m4a": "frost.sting.m4a",
+   "duration": 1.75
+  },
+  "react": {
+   "ogg": "frost.react.ogg",
+   "m4a": "frost.react.m4a",
+   "duration": 1.45
+  }
+ },
+ "hero": {
+  "title": "Big Finale",
+  "bpm": 174,
+  "beatsPerBar": 4,
+  "bars": 28,
+  "key": "E minor",
+  "ogg": "hero.ogg",
+  "m4a": "hero.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 38.870688,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 16,
+    "name": "C"
+   },
+   {
+    "bar": 20,
+    "name": "D"
+   }
+  ],
+  "sting": {
+   "ogg": "hero.sting.ogg",
+   "m4a": "hero.sting.m4a",
+   "duration": 1.7
+  },
+  "react": {
+   "ogg": "hero.react.ogg",
+   "m4a": "hero.react.m4a",
+   "duration": 1.437
+  }
+ },
+ "mirrorball": {
+  "title": "Mirrorball",
+  "bpm": 118,
+  "beatsPerBar": 4,
+  "bars": 20,
+  "key": "A dorian",
+  "ogg": "mirrorball.ogg",
+  "m4a": "mirrorball.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 40.927958,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 16,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "mirrorball.sting.ogg",
+   "m4a": "mirrorball.sting.m4a",
+   "duration": 1.75
+  },
+  "react": {
+   "ogg": "mirrorball.react.ogg",
+   "m4a": "mirrorball.react.m4a",
+   "duration": 1.3
+  }
+ },
+ "neon": {
+  "title": "Neon Driver",
+  "bpm": 100,
+  "beatsPerBar": 4,
+  "bars": 16,
+  "key": "F# minor",
+  "ogg": "neon.ogg",
+  "m4a": "neon.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 38.65,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "neon.sting.ogg",
+   "m4a": "neon.sting.m4a",
+   "duration": 1.7
+  },
+  "react": {
+   "ogg": "neon.react.ogg",
+   "m4a": "neon.react.m4a",
+   "duration": 0.95
+  }
+ },
+ "noir": {
+  "title": "Case File",
+  "bpm": 84,
+  "beatsPerBar": 4,
+  "bars": 16,
+  "key": "C harmonic minor",
+  "ogg": "noir.ogg",
+  "m4a": "noir.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 45.964292,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "noir.sting.ogg",
+   "m4a": "noir.sting.m4a",
+   "duration": 1.75
+  },
+  "react": {
+   "ogg": "noir.react.ogg",
+   "m4a": "noir.react.m4a",
+   "duration": 1.75
+  }
+ },
+ "noon": {
+  "title": "High Noon",
+  "bpm": 100,
+  "beatsPerBar": 4,
+  "bars": 16,
+  "key": "E minor",
+  "ogg": "noon.ogg",
+  "m4a": "noon.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 38.65,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "noon.sting.ogg",
+   "m4a": "noon.sting.m4a",
+   "duration": 1.75
+  },
+  "react": {
+   "ogg": "noon.react.ogg",
+   "m4a": "noon.react.m4a",
+   "duration": 1.5
+  }
+ },
+ "orbit": {
+  "title": "Goldfish Orbit",
+  "bpm": 112,
+  "beatsPerBar": 4,
+  "bars": 20,
+  "key": "F major",
+  "ogg": "orbit.ogg",
+  "m4a": "orbit.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 43.107146,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 16,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "orbit.sting.ogg",
+   "m4a": "orbit.sting.m4a",
+   "duration": 1.75
+  },
+  "react": {
+   "ogg": "orbit.react.ogg",
+   "m4a": "orbit.react.m4a",
+   "duration": 1.4
+  }
+ },
+ "parrot": {
+  "title": "Captain Parrot",
+  "bpm": 112,
+  "beatsPerBar": 2,
+  "bars": 32,
+  "key": "D dorian",
+  "ogg": "parrot.ogg",
+  "m4a": "parrot.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 34.535708,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 8,
+    "name": "A2"
+   },
+   {
+    "bar": 16,
+    "name": "B"
+   },
+   {
+    "bar": 24,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "parrot.sting.ogg",
+   "m4a": "parrot.sting.m4a",
+   "duration": 1.7
+  },
+  "react": {
+   "ogg": "parrot.react.ogg",
+   "m4a": "parrot.react.m4a",
+   "duration": 1.5
+  }
+ },
+ "starlight": {
+  "title": "Starlight Wand",
+  "bpm": 142,
+  "beatsPerBar": 4,
+  "bars": 24,
+  "key": "Db major",
+  "ogg": "starlight.ogg",
+  "m4a": "starlight.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 40.813375,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 16,
+    "name": "C"
+   },
+   {
+    "bar": 20,
+    "name": "D"
+   }
+  ],
+  "sting": {
+   "ogg": "starlight.sting.ogg",
+   "m4a": "starlight.sting.m4a",
+   "duration": 1.7
+  },
+  "react": {
+   "ogg": "starlight.react.ogg",
+   "m4a": "starlight.react.m4a",
+   "duration": 1.49
+  }
+ },
+ "vinok": {
+  "title": "Vinok",
+  "bpm": 126,
+  "beatsPerBar": 4,
+  "bars": 20,
+  "key": "A ukrainian dorian",
+  "ogg": "vinok.ogg",
+  "m4a": "vinok.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 38.345229,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   },
+   {
+    "bar": 16,
+    "name": "D"
+   }
+  ],
+  "sting": {
+   "ogg": "vinok.sting.ogg",
+   "m4a": "vinok.sting.m4a",
+   "duration": 1.75
+  },
+  "react": {
+   "ogg": "vinok.react.ogg",
+   "m4a": "vinok.react.m4a",
+   "duration": 1.32
+  }
+ },
+ "wig": {
+  "title": "Powdered Wig",
+  "bpm": 86,
+  "beatsPerBar": 4,
+  "bars": 16,
+  "key": "G harmonic minor",
+  "ogg": "wig.ogg",
+  "m4a": "wig.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 44.901167,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "wig.sting.ogg",
+   "m4a": "wig.sting.m4a",
+   "duration": 1.75
+  },
+  "react": {
+   "ogg": "wig.react.ogg",
+   "m4a": "wig.react.m4a",
+   "duration": 1.5
+  }
+ }
+}

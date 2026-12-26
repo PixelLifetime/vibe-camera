@@ -1,0 +1,28 @@
+{
+  "name": "vibe-camera",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build && node tools/make-sw.mjs",
+    "preview": "vite preview --host",
+    "check": "tsc --noEmit",
+    "predev": "node tools/copy-tracker.mjs",
+    "prebuild": "node tools/copy-tracker.mjs",
+    "test:e2e": "node tools/e2e.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/onest": "^6.0.0",
+    "@fontsource-variable/unbounded": "^6.0.0",
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "@types/three": "^0.188.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

@@ -1,0 +1,11 @@
+export * as THREE from 'three';
+export * from './math.ts';
+export * from './geometry.ts';
+export * from './textures.ts';
+export * from './materials.ts';
+export * from './particles.ts';
+export * from './ribbon.ts';
+export * from './paint.ts';
+export * from './overlay.ts';
+export * from './anchors.ts';
+export type { Face, Beat, VibeContext, VibeDef, VibeInstance, Grade, Warp, Expr } from '../core/types.ts';

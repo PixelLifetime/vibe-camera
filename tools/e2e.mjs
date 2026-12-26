@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+// End-to-end check of the built app in headless Chromium with a film of 3D people as its camera.
+//   node tools/e2e.mjs [--nobuild] [--only main,groups,refused,...]     pictures go to /home/user/vibe-test/ui/
+import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import os from 'node:os'; import { execSync } from 'node:child_process';
+import chromium from '@sparticuz/chromium'; import { chromium as pw } from 'playwright-core';
+const args = process.argv.slice(2), only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
+const OUT = '/home/user/vibe-test/ui', CLIPS = process.env.CLIPS ?? '/home/user/vibe-test/clips', DIST = path.resolve(process.env.DIST ?? 'dist-e2e');
+fs.mkdirSync(OUT, { recursive: true });
+if (!args.includes('--nobuild')) { execSync(`node tools/copy-tracker.mjs && npx vite build --outDir ${DIST} --emptyOutDir --logLevel error && node tools/make-sw.mjs ${DIST}`, { stdio: 'inherit' }); }
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', wasm: 'application/wasm', woff2: 'font/woff2', png: 'image/png', svg: 'image/svg+xml', ogg: 'audio/ogg', m4a: 'audio/mp4', task: 'application/octet-stream' };
+let down = false, served = 0;
+const server = http.createServer((q, s) => {
+  if (down) return q.socket.destroy();
+  let f = path.join(DIST, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html';
+  if (!f.startsWith(DIST) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); }
+  served++; s.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(s);
+});
+await new Promise((ok) => server.listen(0, ok)); const port = server.address().port, URL_ = `http://localhost:${port}/`;
+const exe = await chromium.executablePath(), drop = /single-process|disable-web-security|AudioService|no-zygote/;
+const results = []; const check = (name, ok, note = '') => { results.push({ name, ok, note }); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${note !== '' ? '  ' + note : ''}`); };
+const log = [];
+async function open({ clip, view = { width: 412, height: 915 }, refuse = false, dir, scale = 1.5, camera = true }) {
+  const flags = [...chromium.args.filter((a) => !drop.test(a)), '--autoplay-policy=user-gesture-required', ...(camera ? ['--use-fake-device-for-media-stream', ...(clip ? [`--use-file-for-fake-video-capture=${CLIPS}/${clip}.mjpeg`] : [])] : [])];
+  if (!refuse && camera) flags.push('--use-fake-ui-for-media-stream');
+  const ctx = await pw.launchPersistentContext(dir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-')), { executablePath: exe, headless: true, args: flags, viewport: view, deviceScaleFactor: scale, hasTouch: true, isMobile: true, acceptDownloads: true });
+  const p = ctx.pages()[0] ?? (await ctx.newPage());
+  // A phone turns its picture upright by itself; the film is upright already, so the wished size must not crop it.
+  await ctx.addInitScript(() => { const md = navigator.mediaDevices, g = md.getUserMedia.bind(md); md.getUserMedia = (c) => { if (c.video?.width && innerWidth < innerHeight) c = { ...c, video: { ...c.video, width: { ideal: 720 }, height: { ideal: 1280 } } }; return g(c); }; });
+  p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|SwiftShader|GL Driver|INFO:|OpenGL error checking|XNNPACK|parallel_shader_compile/.test(m.text())) log.push(`${m.type()}: ${m.text().slice(0, 300)}`); });
+  p.on('pageerror', (e) => log.push('page error: ' + String(e.stack ?? e).slice(0, 500)));
+  return { ctx, p };
+}
+const GO = '?debug&delegate=cpu&lock';   // the graphics path is software here and far too slow to be a test
+const st = (p) => p.evaluate(() => window.__app.state);
+const until = async (p, name, fn, ms) => { const t0 = Date.now(); let last; while (Date.now() - t0 < ms) { last = await st(p); if (fn(last)) { return { s: last, ms: Date.now() - t0 }; } await new Promise((r) => setTimeout(r, 120)); } return { s: last, ms: null }; };
+const pic = async (p, n) => { await p.addStyleTag({ content: '.debug{display:none}' }).catch(() => {}); await p.screenshot({ path: `${OUT}/${n}.png`, timeout: 100000 }); };
+const run = async (name, fn) => { if (only && !only.includes(name)) return; console.log(`-- ${name}`); try { await fn(); } catch (e) { check(name + ' ran through', false, String(e).slice(0, 300)); } };
+
+await run('main', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-')), { ctx, p } = await open({ clip: 'ana', dir });
+  await p.goto(URL_ + GO); await p.waitForTimeout(1500); await pic(p, '01-start');
+  await p.click('.big'); await p.waitForTimeout(250); await pic(p, '02-loading');
+  let r = await until(p, 'live', (s) => s.state === 'live', 60000); check('camera opens and tracker loads', !!r.ms, JSON.stringify(r.s?.timing));
+  r = await until(p, 'face', (s) => s.faces > 0, 15000); check('face found', !!r.ms, `${r.ms} ms after the camera`);
+  await p.waitForTimeout(300); await pic(p, '03-looking');
+  r = await until(p, 'show', (s) => s.people[0]?.state === 'show', 20000); check('vibe chosen', !!r.ms, `${r.s?.lead} after ${r.ms} ms`);
+  await p.waitForTimeout(1200); await pic(p, '04-reveal');
+  r = await until(p, 'music', (s) => s.playing && s.audio.running && s.audio.level > 0.005, 12000); check('music plays', !!r.ms, `${r.s?.playing}, level ${r.s?.audio.level.toFixed(3)}, clock ${r.s?.audio.time.toFixed(1)} s`);
+  await p.waitForTimeout(3000); const a = await st(p); await pic(p, '05-live'); check('keeps running', a.draw.fps > 0, `software rendering: draws ${a.draw.fps.toFixed(1)}/s (${a.draw.ms.toFixed(0)} ms of script), finds ${a.find.rps.toFixed(1)}/s, ${a.find.ms.toFixed(0)} ms each on ${a.find.delegate}, ratio ${a.draw.ratio.toFixed(2)}, ${a.draw.locked ? 'locked' : 'live'}`);
+  const before = (await st(p)).people[0]; await p.touchscreen.tap(206, 380); await p.waitForTimeout(500); await pic(p, '06-reroll');
+  r = await until(p, 'reroll', (s) => s.people[0]?.state === 'show' && (s.people[0].t < before.t || s.lead !== before.vibe), 15000); check('tap rerolls', !!r.ms, `${before.vibe} -> ${r.s?.lead}`);
+  await p.waitForTimeout(1500);
+  await p.click('[aria-label="All vibes"]'); await p.waitForTimeout(500); await pic(p, '07-list'); const n = await p.locator('.tile').count(); check('list opens', n > 0, `${n} vibes`);
+  await p.locator('.tile').first().click(); await p.waitForTimeout(400); check('list closes', (await p.locator('.drawer').count()) === 0);
+  await until(p, 'x', (s) => s.people[0]?.state === 'show', 15000); await p.waitForTimeout(1500);
+  const box = await p.locator('.shutter').boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  await p.touchscreen.tap(cx, cy); r = await until(p, 'photo', (s) => s.shot?.kind === 'photo', 8000); await p.waitForTimeout(700); await pic(p, '08-photo'); check('photo', !!r.ms, JSON.stringify(r.s?.shot));
+  if (r.s?.shot) { const b64 = await p.evaluate(async () => { const b = new Uint8Array(await window.__app.shot.blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); }); fs.writeFileSync(`${OUT}/photo.jpg`, Buffer.from(b64, 'base64')); }
+  const dl = p.waitForEvent('download', { timeout: 5000 }).catch(() => null); await p.locator('.act', { hasText: 'Save' }).click(); const d = await dl; check('photo saves', !!d, d?.suggestedFilename());
+  await p.click('[aria-label="Back to the camera"]'); await p.waitForTimeout(600); check('back to the camera', !(await st(p)).halted);
+  await p.mouse.move(cx, cy); await p.mouse.down(); await p.waitForTimeout(2600); await pic(p, '09-recording'); await p.mouse.up();
+  r = await until(p, 'clip', (s) => s.shot?.kind === 'clip', 10000); await p.waitForTimeout(700); await pic(p, '10-clip'); check('clip', !!r.ms && r.s.shot.size > 20000, JSON.stringify(r.s?.shot));
+  if (r.s?.shot) { const b64 = await p.evaluate(async () => { const b = new Uint8Array(await window.__app.shot.blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); }); fs.writeFileSync(`${OUT}/clip.webm`, Buffer.from(b64, 'base64'));
+    try { const o = execSync(`ffmpeg -hide_banner -i ${OUT}/clip.webm 2>&1 | grep Stream || true`).toString(); check('clip has picture and sound', /Video/.test(o) && /Audio/.test(o), o.replace(/\s+/g, ' ').trim().slice(0, 200)); } catch { /* no ffmpeg */ } }
+  await p.click('[aria-label="Back to the camera"]'); await p.waitForTimeout(500);
+  await p.click('[aria-label="Turn sound off"]'); await p.waitForTimeout(500); await pic(p, '11-muted');
+  // offline: wait for the whole copy, then cut the server
+  const cached = async () => p.evaluate(async () => { const c = await caches.open('vibe-camera'); return (await c.keys()).length; }); let k = 0; for (let i = 0; i < 60; i++) { const x = await cached(); if (x === k && i > 8) break; k = x; await p.waitForTimeout(700); }
+  down = true; server.closeAllConnections?.(); await p.reload(); await p.waitForTimeout(700); check('start screen opens offline', await p.locator('.big').isVisible(), `${k} files stored`);
+  await p.click('.big'); r = await until(p, 'live', (s) => s.people[0]?.state === 'show', 60000); check('works offline', !!r.ms, `${r.s?.lead}`); check('mute is remembered', await p.locator('[aria-label="Turn sound on"]').isVisible());
+  down = false; await ctx.close();
+});
+await run('groups', async () => {
+  const { ctx, p } = await open({ clip: 'five', scale: 1 }); await p.goto(URL_ + GO); await p.click('.big');
+  let r = await until(p, 'faces', (s) => s.faces >= 4, 90000); check('several faces', !!r.ms, `${r.s?.faces} people`); await p.waitForTimeout(500); await pic(p, '12-group-looking');
+  r = await until(p, 'all', (s) => s.people.filter((x) => x.state === 'show').length >= 4, 100000); await p.waitForTimeout(1500); const s = await st(p); await pic(p, '13-group');
+  const v = s.people.map((x) => x.vibe); check('each has a vibe', !!r.ms, v.join(' ')); check('vibes differ', new Set(v.filter(Boolean)).size === v.filter(Boolean).length, v.join(' ')); check('group speed', true, `software rendering: draws ${s.draw.fps.toFixed(1)}/s, finds ${s.find.rps.toFixed(1)}/s, ${s.find.ms.toFixed(0)} ms each`);
+  await ctx.close();
+});
+await run('empty', async () => {
+  const { ctx, p } = await open({ clip: 'empty' }); await p.goto(URL_); await p.click('.big'); await p.waitForSelector('.note', { timeout: 60000 }); check('hint when nobody is in view', true); await p.waitForTimeout(400); await pic(p, '14-nobody'); await ctx.close();
+});
+await run('refused', async () => {
+  const { ctx, p } = await open({ clip: 'ana', refuse: true }); await p.goto(URL_);
+  await p.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError')); }); await p.click('.big'); await p.waitForSelector('.trouble', { timeout: 15000 }); await p.waitForTimeout(300); await pic(p, '15-refused'); check('refused camera screen', (await p.locator('.trouble h2').textContent()).includes('blocked'));
+  await p.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotFoundError')); }); await p.click('.trouble .big'); await p.waitForFunction(() => document.querySelector('.trouble h2')?.textContent.includes('No camera'), null, { timeout: 15000 }); await pic(p, '16-none'); check('no camera screen', true); await ctx.close();
+});
+await run('front', async () => {
+  const { ctx, p } = await open({ clip: 'sam', scale: 1 }); await p.goto(URL_ + GO); await p.click('.big'); await until(p, 'show', (s) => s.people[0]?.state === 'show', 60000);
+  await p.evaluate(() => { const b = document.querySelector('[aria-label="Switch camera"]'); b.hidden = false; b.click(); }); await p.waitForTimeout(1200); const r = await until(p, 'show', (s) => s.people[0]?.state === 'show' && s.people[0].reveal === 1, 60000); await p.waitForTimeout(500); await pic(p, '20-front'); check('front camera, mirrored', !!r.ms, r.s?.lead); await ctx.close();
+});
+await run('landscape', async () => {
+  const { ctx, p } = await open({ clip: 'wide', view: { width: 915, height: 412 } }); await p.goto(URL_ + GO); await p.waitForTimeout(1200); await pic(p, '17-start-landscape'); await p.click('.big');
+  const r = await until(p, 'show', (s) => s.people[0]?.state === 'show', 60000); await p.waitForTimeout(1300); await pic(p, '18-live-landscape'); check('landscape', !!r.ms); await p.click('[aria-label="All vibes"]'); await p.waitForTimeout(400); await pic(p, '19-list-landscape'); await ctx.close();
+});
+server.close();
+if (log.length) console.log('\nconsole:\n' + [...new Set(log)].slice(0, 20).join('\n'));
+const bad = results.filter((r) => !r.ok).length; console.log(`\n${results.length - bad} of ${results.length} checks passed`); process.exit(bad ? 1 : 0);
