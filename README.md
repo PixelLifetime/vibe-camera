@@ -1,7 +1,7 @@
 # Vibe Camera
 
 A phone web app: point the camera at someone, and their face gets a funny 3D filter that fits their expression, with music
-for that vibe. 40 vibes, up to five people at once, photos and clips with sound. Everything runs on the phone; no picture
+for that vibe. 50 vibes, up to five people at once, photos and clips with sound. Everything runs on the phone; no picture
 leaves it unless you share one.
 
 The app contacts only the address it is loaded from. MediaPipe, the face tracking library, normally reports its speed and use
@@ -55,8 +55,8 @@ prove it, and `node tools/e2e.mjs --only all` rolls through all of them in the f
 ## Put it online
 `dist/` works from any folder of any static https host. For GitHub Pages: push `dist/` to a branch called `gh-pages`,
 then choose that branch under Settings, Pages. `tools/deploy.sh` does the push.
-The earlier site with 16 vibes is kept in the branch `site-16-vibes`; to go back to it:
-`git push origin +origin/site-16-vibes:refs/heads/gh-pages`.
+The earlier sites are kept in the branches `site-40-vibes` and `site-16-vibes`; to go back to one:
+`git push origin +origin/site-40-vibes:refs/heads/gh-pages`.
 
 ## Credits
 The app shows them on its start screen, with the full license texts from `public/licenses`. Face tracking: MediaPipe Tasks Vision and its face model, Apache 2.0. Drawing: three.js, MIT. Fonts: Unbounded and Onest, SIL OFL.

@@ -34,6 +34,49 @@
    "duration": 0.9
   }
  },
+ "babusia": {
+  "title": "Babusia's Scarves",
+  "bpm": 118,
+  "beatsPerBar": 4,
+  "bars": 18,
+  "key": "Eb major",
+  "ogg": "babusia.ogg",
+  "m4a": "babusia.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 36.860167,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   },
+   {
+    "bar": 16,
+    "name": "one more"
+   }
+  ],
+  "sting": {
+   "ogg": "babusia.sting.ogg",
+   "m4a": "babusia.sting.m4a",
+   "duration": 1.45
+  },
+  "react": {
+   "ogg": "babusia.react.ogg",
+   "m4a": "babusia.react.m4a",
+   "duration": 0.9
+  }
+ },
  "balloon": {
   "title": "One More Breath",
   "bpm": 104,
@@ -701,6 +744,49 @@
    "duration": 0.831
   }
  },
+ "korovai": {
+  "title": "Wedding Korovai",
+  "bpm": 174,
+  "beatsPerBar": 3,
+  "bars": 36,
+  "key": "Bb major",
+  "ogg": "korovai.ogg",
+  "m4a": "korovai.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 37.491375,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 8,
+    "name": "A2"
+   },
+   {
+    "bar": 16,
+    "name": "B"
+   },
+   {
+    "bar": 22,
+    "name": "Kiss"
+   },
+   {
+    "bar": 28,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "korovai.sting.ogg",
+   "m4a": "korovai.sting.m4a",
+   "duration": 1.5
+  },
+  "react": {
+   "ogg": "korovai.react.ogg",
+   "m4a": "korovai.react.m4a",
+   "duration": 0.9
+  }
+ },
  "koza": {
   "title": "Malanka Goat",
   "bpm": 132,
@@ -744,6 +830,166 @@
    "duration": 0.9
   }
  },
+ "kozak": {
+  "title": "Cossack Moustache",
+  "bpm": 104,
+  "beatsPerBar": 4,
+  "bars": 16,
+  "key": "D ukrainian dorian",
+  "ogg": "kozak.ogg",
+  "m4a": "kozak.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 37.173083,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "kozak.sting.ogg",
+   "m4a": "kozak.sting.m4a",
+   "duration": 1.5
+  },
+  "react": {
+   "ogg": "kozak.react.ogg",
+   "m4a": "kozak.react.m4a",
+   "duration": 0.9
+  }
+ },
+ "kupala": {
+  "title": "Fern Flower",
+  "bpm": 122,
+  "beatsPerBar": 4,
+  "bars": 16,
+  "key": "C# minor",
+  "ogg": "kupala.ogg",
+  "m4a": "kupala.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 31.725417,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "kupala.sting.ogg",
+   "m4a": "kupala.sting.m4a",
+   "duration": 1.45
+  },
+  "react": {
+   "ogg": "kupala.react.ogg",
+   "m4a": "kupala.react.m4a",
+   "duration": 0.9
+  }
+ },
+ "marshrutka": {
+  "title": "Radio Marshrutka",
+  "bpm": 136,
+  "beatsPerBar": 4,
+  "bars": 20,
+  "key": "F harmonic minor",
+  "ogg": "marshrutka.ogg",
+  "m4a": "marshrutka.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 35.544125,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "Radio"
+   },
+   {
+    "bar": 12,
+    "name": "B"
+   },
+   {
+    "bar": 16,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "marshrutka.sting.ogg",
+   "m4a": "marshrutka.sting.m4a",
+   "duration": 1.45
+  },
+  "react": {
+   "ogg": "marshrutka.react.ogg",
+   "m4a": "marshrutka.react.m4a",
+   "duration": 0.9
+  }
+ },
+ "mavka": {
+  "title": "Four Seasons, One Hairdo",
+  "bpm": 96,
+  "beatsPerBar": 4,
+  "bars": 16,
+  "key": "B minor",
+  "ogg": "mavka.ogg",
+  "m4a": "mavka.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 40.25,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "Spring"
+   },
+   {
+    "bar": 4,
+    "name": "Summer"
+   },
+   {
+    "bar": 8,
+    "name": "Autumn"
+   },
+   {
+    "bar": 12,
+    "name": "Winter"
+   }
+  ],
+  "sting": {
+   "ogg": "mavka.sting.ogg",
+   "m4a": "mavka.sting.m4a",
+   "duration": 1.5
+  },
+  "react": {
+   "ogg": "mavka.react.ogg",
+   "m4a": "mavka.react.m4a",
+   "duration": 0.9
+  }
+ },
  "mirrorball": {
   "title": "Mirrorball",
   "bpm": 118,
@@ -781,6 +1027,49 @@
    "ogg": "mirrorball.react.ogg",
    "m4a": "mirrorball.react.m4a",
    "duration": 1.3
+  }
+ },
+ "mitten": {
+  "title": "Room for One More",
+  "bpm": 112,
+  "beatsPerBar": 4,
+  "bars": 18,
+  "key": "F major",
+  "ogg": "mitten.ogg",
+  "m4a": "mitten.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 38.821438,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   },
+   {
+    "bar": 16,
+    "name": "D"
+   }
+  ],
+  "sting": {
+   "ogg": "mitten.sting.ogg",
+   "m4a": "mitten.sting.m4a",
+   "duration": 1.45
+  },
+  "react": {
+   "ogg": "mitten.react.ogg",
+   "m4a": "mitten.react.m4a",
+   "duration": 0.9
   }
  },
  "neon": {
@@ -1128,6 +1417,45 @@
    "ogg": "pixel.react.ogg",
    "m4a": "pixel.react.m4a",
    "duration": 0.833
+  }
+ },
+ "pysanka": {
+  "title": "Freshly Hatched",
+  "bpm": 128,
+  "beatsPerBar": 4,
+  "bars": 16,
+  "key": "D major",
+  "ogg": "pysanka.ogg",
+  "m4a": "pysanka.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 30.25,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   }
+  ],
+  "sting": {
+   "ogg": "pysanka.sting.ogg",
+   "m4a": "pysanka.sting.m4a",
+   "duration": 1.4
+  },
+  "react": {
+   "ogg": "pysanka.react.ogg",
+   "m4a": "pysanka.react.m4a",
+   "duration": 0.9
   }
  },
  "robot": {
@@ -1493,6 +1821,53 @@
    "duration": 0.9
   }
  },
+ "vertep": {
+  "title": "Vertep",
+  "bpm": 144,
+  "beatsPerBar": 4,
+  "bars": 22,
+  "key": "D minor",
+  "ogg": "vertep.ogg",
+  "m4a": "vertep.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 36.916667,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "villain"
+   },
+   {
+    "bar": 12,
+    "name": "chase"
+   },
+   {
+    "bar": 16,
+    "name": "gallop"
+   },
+   {
+    "bar": 20,
+    "name": "bow"
+   }
+  ],
+  "sting": {
+   "ogg": "vertep.sting.ogg",
+   "m4a": "vertep.sting.m4a",
+   "duration": 1.5
+  },
+  "react": {
+   "ogg": "vertep.react.ogg",
+   "m4a": "vertep.react.m4a",
+   "duration": 0.9
+  }
+ },
  "vinok": {
   "title": "Vinok",
   "bpm": 126,
@@ -1573,6 +1948,49 @@
    "ogg": "wig.react.ogg",
    "m4a": "wig.react.m4a",
    "duration": 1.5
+  }
+ },
+ "zirka": {
+  "title": "Carol Star",
+  "bpm": 72,
+  "beatsPerBar": 2,
+  "bars": 20,
+  "key": "G major",
+  "ogg": "zirka.ogg",
+  "m4a": "zirka.m4a",
+  "loopStart": 0.25,
+  "loopEnd": 33.583333,
+  "sections": [
+   {
+    "bar": 0,
+    "name": "A"
+   },
+   {
+    "bar": 4,
+    "name": "A2"
+   },
+   {
+    "bar": 8,
+    "name": "B"
+   },
+   {
+    "bar": 12,
+    "name": "C"
+   },
+   {
+    "bar": 16,
+    "name": "C2"
+   }
+  ],
+  "sting": {
+   "ogg": "zirka.sting.ogg",
+   "m4a": "zirka.sting.m4a",
+   "duration": 1.5
+  },
+  "react": {
+   "ogg": "zirka.react.ogg",
+   "m4a": "zirka.react.m4a",
+   "duration": 0.9
   }
  }
 }

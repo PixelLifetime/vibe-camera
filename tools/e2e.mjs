@@ -136,7 +136,7 @@ await run('slow', async () => {
 });
 await run('hopeless', async () => {
   const { ctx, p } = await open({ clip: 'sam', scale: 1 }); await p.goto(`${URL_}?debug&find=cpu&fault=all:throw:3`); await p.waitForTimeout(500); await p.click('.big'); await p.waitForSelector('.trouble', { timeout: 100000 }); await p.waitForTimeout(400); await pic(p, '21-hopeless');
-  const t = await p.locator('.trouble').innerText(); check('nothing works: says so, with details', /can.t find faces/i.test(t) && /Graphics:/.test(t) && /detection failed/.test(t) && !/17 MB/.test(t), t.split('\n').slice(-9).join(' | '));
+  const t = await p.locator('.trouble').innerText(); check('nothing works: says so, with details', /can.t find faces/i.test(t) && /Graphics:/.test(t) && /detection failed/.test(t) && !/20 MB/.test(t), t.split('\n').slice(-9).join(' | '));
   await p.evaluate(() => history.replaceState(null, '', '?debug')); await p.click('.trouble .big'); const r = await until(p, 'again', (s) => s.state === 'live' || s.state === 'trouble', 40000); check('Try again starts over', !!r.ms, r.s?.state); await ctx.close();
 });
 await run('switch', async () => {
@@ -162,14 +162,14 @@ await run('iphone', async () => {
   await p.evaluate(() => window.__app.hint()); await p.waitForTimeout(500); await pic(p, '25-iphone-hint'); const t = await p.locator('.install').innerText(); check('iPhone: how to add it to the home screen', !!r.ms && /Share/.test(t) && /Add to Home Screen/.test(t)); await p.click('.install .yes'); check('the hint closes', (await p.locator('.install').count()) === 0); await ctx.close();
 });
 await run('no-download', async () => {
-  const { ctx, p } = await open({ clip: 'sam', scale: 1 }); block = /face_landmarker\.task/; await p.goto(URL_ + '?debug'); await p.waitForTimeout(500); await p.click('.big'); await p.waitForSelector('.trouble', { timeout: 25000 }); const t = await p.locator('.trouble').innerText(); check('broken download is named as one', /download/i.test(t) && /17 MB/.test(t)); await pic(p, '22-no-download');
+  const { ctx, p } = await open({ clip: 'sam', scale: 1 }); block = /face_landmarker\.task/; await p.goto(URL_ + '?debug'); await p.waitForTimeout(500); await p.click('.big'); await p.waitForSelector('.trouble', { timeout: 25000 }); const t = await p.locator('.trouble').innerText(); check('broken download is named as one', /download/i.test(t) && /20 MB/.test(t)); await pic(p, '22-no-download');
   block = null; await p.click('.trouble .big'); const r = await until(p, 'live', (s) => s.state === 'live', 40000); check('works on the next try', !!r.ms); await ctx.close();
 });
 await run('all', async () => {
   // Rolls on until the round is over: every vibe, with its real song, in the finished app.
-  const { ctx, p } = await open({ clip: 'ana', scale: 0.6 }); await p.goto(URL_ + GO); await p.click('.big'); const seen = [], songs = new Set(), t0 = Date.now(); let left = null;
-  while (seen.length < 41 && Date.now() - t0 < 420000) { const n = seen.length, r = await until(p, 'next', (s) => s.people[0]?.state === 'show' && (s.reveals > n), 30000); if (!r.ms && r.ms !== 0) break; seen.push(r.s.lead); const m = await until(p, 'song', (s) => s.playing === s.lead, 9000); if (m.s?.playing === r.s.lead) songs.add(r.s.lead); if (n === 39) left = r.s.left; console.log(n + 1, r.s.lead, m.s?.playing === r.s.lead ? '' : 'NO SONG', JSON.stringify(m.s?.mem)); await p.evaluate(() => window.__app.director.reroll()); }
-  check('40 rolls, 40 different', new Set(seen.slice(0, 40)).size === 40, `${new Set(seen.slice(0, 40)).size} different`); check('each with its own song', songs.size === 40, `${songs.size}`); check('then a new round', left === 40 && seen.length === 41, `${left} to come, next is ${seen[40]}`); await ctx.close();
+  const { ctx, p } = await open({ clip: 'ana', scale: 0.6 }); await p.goto(URL_ + GO); await p.click('.big'); const seen = [], songs = new Set(), t0 = Date.now(), ALL = fs.readdirSync('src/vibes').filter((f) => f.endsWith('.ts')).length; let left = null;
+  while (seen.length < ALL + 1 && Date.now() - t0 < 560000) { const n = seen.length, r = await until(p, 'next', (s) => s.people[0]?.state === 'show' && (s.reveals > n), 70000); if (!r.ms && r.ms !== 0) break; seen.push(r.s.lead); const m = await until(p, 'song', (s) => s.playing === s.lead, 9000); if (m.s?.playing === r.s.lead) songs.add(r.s.lead); if (n === ALL - 1) left = r.s.left; console.log(n + 1, r.s.lead, m.s?.playing === r.s.lead ? '' : 'NO SONG', JSON.stringify(m.s?.mem)); await p.evaluate(() => window.__app.director.reroll()); }
+  check('as many rolls as vibes, all different', new Set(seen.slice(0, ALL)).size === ALL, `${new Set(seen.slice(0, ALL)).size} of ${ALL}`); check('each with its own song', songs.size === ALL, `${songs.size}`); check('then a new round', left === ALL && seen.length === ALL + 1, `${left} to come, next is ${seen[ALL]}`); await ctx.close();
 });
 server.close();
 if (log.length) console.log('\nconsole:\n' + [...new Set(log)].slice(0, 20).join('\n'));

@@ -1,0 +1,4 @@
+import { A, B, I, K } from './ink.ts';
+const G = `fill="#4f9a4a" ${I}`, Y = `fill="#ffc23a" ${I}`, p = (r: number, s: number, f: string) => `<path ${f} stroke-width="${(2.8 / s).toFixed(2)}" transform="translate(32 32) rotate(${r}) scale(${s})" d="M0 2C-9-5-7-17 0-26 7-17 9-5 0 2z"/>`;
+const frond = (s: number) => `<g transform="translate(32 57) scale(${s * 0.92} 0.95)"><path ${G} d="M0 2C5-6 13-10 21-9l3-5 1 6 5-2-3 5 4 2-5 2 1 5-5-3-3 5-2-5-5 4-1-5-5 4z"/></g>`;
+export default `<circle cx="32" cy="30" r="27.500" ${B}/>${frond(1)}${frond(-1)}${[-108, 108, -72, 72, -36, 36, 0].map((r) => p(r, 0.98, A)).join('')}${[-54, 54, -18, 18].map((r) => p(r, 0.6, Y)).join('')}<circle cx="32" cy="33" r="8" ${Y}/><circle cx="29.300" cy="32.300" r="1.500" ${K}/><circle cx="34.700" cy="32.300" r="1.500" ${K}/><path fill="none" stroke="#17130f" stroke-width="1.800" stroke-linecap="round" d="M30 36.200c1.300 1.200 2.700 1.200 4 0"/>`;

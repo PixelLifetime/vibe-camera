@@ -1,0 +1,2 @@
+import { A, B, K, N, P } from './ink.ts';
+export default `<path ${B} d="M32 4 5 21h54z"/><path ${A} d="M9 21h46v36H9z"/><path ${P} d="M17 31c0-4 5-5 15-5s15 1 15 5v26H17z"/><circle cx="32" cy="14.500" r="2.600" ${K}/><path ${B} d="M4 52h56v8H4z"/><path ${N} d="M12.500 27v21m39-21v21"/><circle cx="26.500" cy="37" r="1.900" ${K}/><circle cx="37.500" cy="37" r="1.900" ${K}/><circle cx="23.500" cy="43" r="2.700" fill="#e8402a"/><circle cx="40.500" cy="43" r="2.700" fill="#e8402a"/><path ${N} d="M28.500 45.500c2 2 5 2 7 0"/>`;
