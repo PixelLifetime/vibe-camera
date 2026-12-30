@@ -17,6 +17,9 @@ export class Wardrobe {
   /** Built, not worn; oldest first. */
   private idle: { id: string; inst: VibeInstance }[] = [];
   private building = new Set<string>();
+  /** Shapes, textures or shaders are being made right now. */
+  get busy() { return this.making > 0; }
+  private making = 0;
   private seed = 1;
   constructor(private stage: Stage) {}
 
@@ -40,6 +43,7 @@ export class Wardrobe {
     return job;
   }
   private async build(id: string): Promise<VibeInstance | null> {
+    this.making++;
     try {
       const d = await this.def(id), seed = this.seed++;
       let s = (seed * 2654435761) >>> 0 || 1;
@@ -47,7 +51,7 @@ export class Wardrobe {
       const inst = d.create({ rnd, detail: this.detail, seed });
       await this.warm(inst);
       return inst;
-    } catch (e) { console.error('Vibe', id, 'could not be made:', e); this.broken.add(id); return null; }
+    } catch (e) { console.error('Vibe', id, 'could not be made:', e); this.broken.add(id); return null; } finally { this.making--; }
   }
   private async warm(inst: VibeInstance) {
     const { renderer, camera, scene } = this.stage, box = new THREE.Group();
@@ -64,7 +68,8 @@ export class Wardrobe {
     const i = this.idle.findIndex((x) => x.id === id);
     return i >= 0 ? this.idle.splice(i, 1)[0].inst : this.make(id);
   }
-  give(id: string, inst: VibeInstance) { this.idle.push({ id, inst }); this.trim(); }
+  /** Back from someone. It won't be needed soon, so it is the first to go when room is needed. */
+  give(id: string, inst: VibeInstance) { this.idle.unshift({ id, inst }); this.trim(); }
   private trim() { while (this.idle.length > (this.detail < 1 ? 3 : 4)) discard(this.idle.shift()!.inst); }
 }
 const pause = () => new Promise((ok) => setTimeout(ok, 0));

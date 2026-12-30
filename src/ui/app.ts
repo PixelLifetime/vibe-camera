@@ -43,6 +43,10 @@ export class UI {
   sharing = false;
   vibes: string[] = [];
   colors: (id: string) => [string, string] = () => ['#ff5a36', '#ffe9b0'];
+  /** How many vibes are still to come in this round. */
+  left: () => number = () => 0;
+  /** Address of the license texts. */
+  licenses = './licenses/';
   current: string | null = null; pinned = false;
   constructor(private on: Handlers) { this.root.append(this.say); }
 
@@ -75,7 +79,7 @@ export class UI {
     const s = h('main', { class: 'sheet start' },
       h('div', {}, h('h1', {}, ...T.start.title.map((w) => h('span', {}, w))), h('p', { class: 'lead' }, T.start.lead)),
       h('div', { class: 'stagehand', 'aria-hidden': 'true' }, face),
-      h('footer', {}, h('button', { class: 'big', onclick: () => this.on.start() }, T.start.button), h('p', { class: 'under' }, T.start.sound), this.finderSwitch(), h('p', { class: 'privacy' }, T.start.privacy)));
+      h('footer', {}, h('button', { class: 'big', onclick: () => this.on.start() }, T.start.button), h('p', { class: 'under' }, T.start.sound), this.finderSwitch(), h('p', { class: 'privacy' }, T.start.privacy, ' ', h('button', { class: 'link', onclick: () => this.openCredits() }, T.credits.open))));
     this.show(s); this.act(lens);
   }
   loading(text: string, k: number, first = false) {
@@ -161,7 +165,7 @@ export class UI {
     const why = on ? (mending ? 'mending' : 'nobody') : ''; if (why === this.noteWhy || !this.live) return;
     this.noteWhy = why; this.note?.remove(); this.note = null; if (!on) return;
     this.card?.remove(); this.card = null; this.setTip(null);
-    this.note = h('div', { class: 'note', role: 'status' }, this.noteLens.el as unknown as Node, h('b', {}, T.live.nobody), h('span', {}, T.live.nobodyMore)); this.live.append(this.note);
+    this.note = h('div', { class: 'note', role: 'status' }, this.noteLens.el as unknown as Node, h('b', {}, mending ? T.live.mending : T.live.nobody), h('span', {}, mending ? T.live.mendingMore : T.live.nobodyMore)); this.live.append(this.note);
   }
   setTip(text: string | null) { this.tip?.remove(); this.tip = null; if (text && this.live && !this.note) { this.tip = h('div', { class: 'tip', role: 'status' }, text); this.live.append(this.tip); } }
   recording(sec: number | null) {
@@ -179,12 +183,29 @@ export class UI {
     (el.querySelector('button') as HTMLElement | null)?.focus({ preventScroll: true });
   }
   private uncover: () => void = () => {};
+  /** A vibe's own colours arrive with its file, maybe after the list was opened. */
+  tint(id: string) { const t = this.over?.querySelector<HTMLElement>(`[data-id='${id}']`), [a, b] = this.colors(id); t?.style.setProperty('--a', a); t?.style.setProperty('--b', b); }
+  openCredits() {
+    const back = document.activeElement as HTMLElement | null, close = () => { this.uncover(); back?.focus(); };
+    const part = ([name, what, files]: [string, string, Record<string, string>]) => h('section', {}, h('h3', {}, name), h('p', {}, what), ...Object.entries(files).map(([label, file]) => {
+      const text = h('pre', {}), d = h('details', {}, h('summary', {}, label), text) as HTMLDetailsElement;
+      d.addEventListener('toggle', async () => {
+        if (!d.open || text.textContent) return;
+        try { const r = await fetch(`${this.licenses}${file}.txt`); if (!r.ok) throw 0; text.textContent = await r.text(); } catch { d.open = false; this.say.textContent = T.credits.failed; }
+      });
+      return d;
+    }));
+    const el = h('div', { class: 'credits', role: 'dialog', 'aria-modal': 'true', 'aria-label': T.credits.title },
+      h('header', {}, h('h2', {}, T.credits.title), h('button', { class: 'round', 'aria-label': T.credits.close, html: UI_ICON.close, onclick: close })),
+      h('p', {}, T.credits.own), ...T.credits.parts.map(part));
+    this.cover(el, close);
+  }
   openList() {
     this.on.listOpen(); const close = () => this.uncover(), pick = (id: string | null) => { close(); this.on.pick(id); };
     const el = h('div', {}, h('div', { class: 'veil', onclick: close }), h('div', { class: 'drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': T.list.title },
       h('header', {}, h('h2', {}, T.list.title), h('button', { class: 'round', 'aria-label': T.list.close, html: UI_ICON.close, onclick: close })),
-      h('button', { class: 'auto', onclick: () => pick(null) }, h('div', { html: UI_ICON.dice }), h('div', {}, h('b', {}, T.list.auto), h('span', {}, T.list.autoMore))),
-      h('div', { class: 'grid' }, ...this.vibes.map((id) => { const [a, b] = this.colors(id); return h('button', { class: 'tile', 'aria-pressed': String(id === this.current), style: `--a:${a};--b:${b}`, onclick: () => pick(id) }, h('span', { html: VIBE_ICON[id] ?? UI_ICON.dice }), vibeName(id)); }))));
+      h('button', { class: 'auto', onclick: () => pick(null) }, h('div', { html: UI_ICON.dice }), h('div', {}, h('b', {}, T.list.auto), h('span', {}, T.list.autoMore(this.left())))),
+      h('div', { class: 'grid' }, ...this.vibes.map((id) => { const [a, b] = this.colors(id); return h('button', { class: 'tile', 'data-id': id, 'aria-pressed': String(id === this.current), style: `--a:${a};--b:${b}`, onclick: () => pick(id) }, h('span', { html: VIBE_ICON[id] ?? UI_ICON.dice }), vibeName(id)); }))));
     this.cover(el, close);
   }
   review(s: Shot, vibe: string | null, shareable: boolean) {

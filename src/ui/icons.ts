@@ -1,7 +1,6 @@
 // Our own small drawings: ink lines, flat colour. --a and --b are the vibe's two colours, --p the paper.
 const svg = (body: string, vb = '0 0 64 64') => `<svg viewBox="${vb}" aria-hidden="true" focusable="false">${body}</svg>`;
-const I = 'stroke="#17130f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
-const N = `fill="none" ${I}`, A = `fill="var(--a)" ${I}`, B = `fill="var(--b)" ${I}`, P = `fill="#fff6e0" ${I}`, K = 'fill="#17130f"';
+import { A, B, K, N, P, I } from './icons/ink.ts';
 
 export const VIBE_ICON: Record<string, string> = {
   count: svg(`<path ${A} d="M8 56 5 22l15 14h24l15-14-3 34-24-10z"/><path ${P} d="M18 18c0-9 6-13 14-13s14 4 14 13v10c0 9-6 16-14 16s-14-7-14-16z"/><path ${K} d="M17 20C17 8 23 3 32 3s15 5 15 17l-7-6-8 9-8-9z"/><path ${N} d="M25 34c4 3 10 3 14 0"/><path ${P} stroke-width="2" d="m27 35 2 6 2-5m2 0 2 5 2-6"/>`),
@@ -21,6 +20,8 @@ export const VIBE_ICON: Record<string, string> = {
   countdown: svg(`<path ${A} d="M32 9 50 53c-10 6-26 6-36 0z"/><path ${B} d="m27 21 13 9 3 7-20-6zm-7 18 27 7 3 7-6 2-27-9z"/><circle cx="32" cy="8" r="5" ${B}/><path ${N} d="M8 12v7m-3.500-3.500h7M55 9l4 5m-9 8 6-1M7 32l5 3"/>`),
   duck: svg(`<path fill="#ffc928" ${I} d="M8 36c5 3 10 2 14-3-6-4-7-11-4-17C21 9 28 6 35 9c7 2 10 9 8 16 9 1 15 8 14 16-1 10-10 15-24 15C18 56 8 50 8 36z"/><path fill="#ff8a3c" ${I} d="M18 18 5 21c0 6 6 9 14 7z"/><circle cx="29" cy="18" r="2.600" ${K}/><path ${N} d="M36 38c5 3 11 2 14-3"/><circle cx="54" cy="10" r="4" ${P}/><circle cx="46" cy="4" r="2" ${N}/>`),
 };
+// The newer ones have a file each, icons/<vibe>.ts, with the drawing inside a 64 x 64 box.
+for (const [f, body] of Object.entries(import.meta.glob<string>(['./icons/*.ts', '!./icons/ink.ts'], { eager: true, import: 'default' }))) VIBE_ICON[f.slice(8, -3)] = svg(body);
 const line = (d: string) => svg(`<path fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`, '0 0 24 24');
 export const UI_ICON = {
   flip: line('M4 9a8 8 0 0 1 14-3l2 2m0-5v5h-5M20 15a8 8 0 0 1-14 3l-2-2m0 5v-5h5'),

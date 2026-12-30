@@ -1,0 +1,3 @@
+import { A, B, K, N, P } from './ink.ts';
+const plume = (a: number, pen: string, ry: number) => `<ellipse ${pen} cx="32" cy="${42 - ry - 8}" rx="6.500" ry="${ry}" transform="rotate(${a} 32 42)"/>`;
+export default `${[-84, -42, 0, 42, 84].map((a) => plume(a, A, Math.abs(a) > 60 ? 11 : 14)).join('')}${[-63, -21, 21, 63].map((a) => plume(a, B, 12)).join('')}<path ${P} d="M20 38c0-5 5-8 12-8s12 3 12 8v7c0 8-5 15-12 15s-12-7-12-15z"/><path ${B} d="M18 39c1-8 6-12 14-12s13 4 14 12c-9-5-19-5-28 0z"/><circle cx="32" cy="31" r="5" ${A}/><circle cx="27" cy="46" r="1.700" ${K}/><circle cx="37" cy="46" r="1.700" ${K}/><path ${N} d="M28 52c2 2 6 2 8 0"/>`;

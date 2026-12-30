@@ -48,6 +48,14 @@ h1, h2, p, ol { margin: 0; }
 .big:active { transform: scale(.97); }
 .start .under { font-weight: 600; font-size: 15px; }
 .start .privacy { font-size: 14px; line-height: 1.4; max-width: 31em; text-wrap: balance; }
+/* credits */
+.link { font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 6px 2px; margin: -6px 0; }
+.credits { position: absolute; inset: 0; z-index: 5; overflow: auto; background: var(--paper); padding: calc(var(--st) + 22px) calc(var(--sr) + 22px) calc(var(--sb) + 28px) calc(var(--sl) + 22px); display: grid; gap: 18px; align-content: start; }
+.credits > * { width: 100%; max-width: 560px; justify-self: center; }
+.credits header { display: flex; justify-content: space-between; align-items: center; } .credits .round { width: 46px; height: 46px; }
+.credits h2 { font: 800 26px/1 var(--head); letter-spacing: -.04em; } .credits h3 { font: 700 17px/1.2 var(--head); margin: 0 0 5px; letter-spacing: -.02em; }
+.credits section { border-top: 2px solid rgb(0 0 0 / .14); padding-top: 14px; } .credits summary { font-weight: 700; padding: 10px 0; cursor: pointer; }
+.credits pre { margin: 6px 0 0; font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 /* the switch between ways to find faces */
 .finder { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5px 12px; width: 100%; max-width: 420px; text-align: left; }
 .finder b { font-weight: 700; font-size: 14px; line-height: 1.15; max-width: 5em; }

@@ -2,6 +2,7 @@
 
 One file, `src/vibes/<id>.ts`, default export of a `VibeDef` (see `src/core/types.ts`). Import everything from `../kit/index.ts`.
 Read these first: `src/core/types.ts`, `src/vibes/count.ts` (the finished reference; match or beat its quality), `src/kit/*.ts` (all short).
+Its icon is `src/ui/icons/<id>.ts`, its name and line go into `src/text.ts`, its taste in faces into `src/match.ts`, its song into `music/songs/<id>.py`.
 Don't change the kit, the core or other vibes. If you need a helper, write it in your own file. If you find a bug in the kit, report it.
 
 ## Look at your work

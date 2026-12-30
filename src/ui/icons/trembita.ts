@@ -1,0 +1,2 @@
+import { A, B, I, N, P } from './ink.ts';
+export default `<path ${B} d="M4 55.600 47.900 13.400 54.300 5l7.400 9-9.400 5L8 60.400z"/><path ${N} stroke-width="2" d="m15 45.500 4 5m27-31 5 5.500"/><path fill="#17130f" ${I} d="M10 28c0-8 1-13 3-17 5-4 19-4 24 0 2 4 3 9 3 17z"/><path ${A} d="M10 18c10 3 20 3 30 0l1 11c-10 3-22 3-32 0z"/><path fill="none" stroke="#ffe08a" stroke-width="2.500" d="m13 26 4-4 4 4 4-4 4 4 4-4 4 4"/><path fill="#17130f" ${I} d="M2 27c4 3 8 4 12 4h22c4 0 8-1 12-4 0 6-10 9-23 9S2 33 2 27z"/><path ${P} d="M12 12C7 10 4 6 5 1c6 1 9 5 10 9z"/>`;

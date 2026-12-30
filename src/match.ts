@@ -114,34 +114,83 @@ export const TASTE: Record<string, Partial<Record<Trait, number>>> = {
   wig: { chinUp: 0.8, kiss: 0.78, browUp: 0.3, sleepy: 0.3, calm: 0.35 },
   countdown: { smile: 0.62, mouthOpen: 0.55, browUp: 0.12, kiss: 0.3, crowd: 0.25, newYear: 0.15, energy: 0.2, calm: 0.25 },
   duck: { kiss: 0.88, cheekPuff: 0.9, smile: 0.25, browUp: 0.12, tilt: 0.12, calm: 0.33 },
+  koza: { mouthOpen: 0.55, smile: 0.45, energy: 0.35, sneer: 0.25, newYear: 0.12, calm: 0.26 },
+  trembita: { kiss: 0.6, cheekPuff: 0.7, chinUp: 0.35, mouthOpen: 0.3, cold: 0.1, calm: 0.32 },
+  varenyky: { mouthOpen: 0.8, smile: 0.35, browUp: 0.25, warm: 0.12, calm: 0.28 },
+  khata: { smile: 0.45, tilt: 0.3, browUp: 0.3, bright: 0.15, calm: 0.36, frown: -0.2 },
+  cat: { sleepy: 0.7, calm: 0.36, tilt: 0.3, wink: 0.35, squint: 0.2, mouthOpen: 0.15 },
+  octopus: { browSkew: 0.7, eyesWide: 0.45, browUp: 0.35, tilt: 0.2, calm: 0.3 },
+  hen: { eyesWide: 0.65, browUp: 0.5, mouthOpen: 0.35, turn: 0.15, calm: 0.3 },
+  sloth: { sleepy: 0.9, smile: 0.25, calm: 0.36, still: 0.1, tilt: 0.2, energy: -0.3 },
+  hive: { smile: 0.45, kiss: 0.45, cheekPuff: 0.35, warm: 0.12, browUp: 0.2, calm: 0.32 },
+  cauldron: { sneer: 0.6, browDown: 0.35, eyesWide: 0.4, dark: 0.22, mouthOpen: 0.25, calm: 0.3 },
+  knight: { browDown: 0.6, chinDown: 0.3, chinUp: 0.25, squint: 0.3, grey: 0.1, calm: 0.33 },
+  pharaoh: { chinUp: 0.65, calm: 0.36, browSkew: 0.4, warm: 0.12, squint: 0.3, turn: 0.15 },
+  robot: { eyesWide: 0.45, calm: 0.34, mouthOpen: 0.35, turn: 0.2, browUp: 0.25, grey: 0.1 },
+  pixel: { smile: 0.5, browDown: 0.35, eyesWide: 0.35, glasses: 0.12, energy: 0.3, calm: 0.3 },
+  buffer: { sleepy: 0.55, browSkew: 0.55, calm: 0.36, glasses: 0.15, frown: 0.25, chinDown: 0.15 },
+  ufo: { eyesWide: 0.7, browUp: 0.5, mouthOpen: 0.45, chinUp: 0.3, dark: 0.18, calm: 0.26 },
+  sushi: { squint: 0.4, kiss: 0.35, smile: 0.35, cheekPuff: 0.4, calm: 0.34, tilt: 0.12 },
+  cloud: { frown: 0.95, browDown: 0.4, sleepy: 0.3, grey: 0.15, cold: 0.12, calm: 0.33 },
+  balloon: { cheekPuff: 1.0, kiss: 0.7, browUp: 0.2, colour: 0.12, calm: 0.28 },
+  opera: { mouthOpen: 0.85, browUp: 0.4, chinUp: 0.35, contrast: 0.12, calm: 0.26 },
+  carnival: { smile: 0.65, energy: 0.5, mouthOpen: 0.25, colour: 0.18, wink: 0.25, calm: 0.22 },
+  tree: { smile: 0.5, tilt: 0.45, browUp: 0.25, newYear: 0.18, still: 0.06, calm: 0.32 },
+  unicorn: { smile: 0.55, mouthOpen: 0.5, eyesWide: 0.3, bright: 0.12, kiss: 0.25, calm: 0.25, browDown: -0.3 },
+  advice: { browSkew: 0.65, sneer: 0.45, wink: 0.5, turn: 0.2, frown: 0.2, calm: 0.32 },
 };
 /** Expressions strong enough to swap a settled vibe for. */
 const LOUD: (keyof Expr)[] = ['smile', 'mouthOpen', 'browUp', 'browDown', 'browSkew', 'squint', 'eyesWide', 'sleepy', 'wink', 'kiss', 'cheekPuff', 'frown', 'sneer'];
 
 export interface Score { id: string; fit: number; total: number }
-/** Remembers what was shown lately, so an evening at a party doesn't repeat itself. */
+/** Luck for each vibe, 0..1. Drawn once per choice, so that the likely winner can be made ready ahead of time. */
+export type Luck = (id: string) => number;
+export function drawLuck(random = Math.random): Luck { const m = new Map<string, number>(); return (id) => { let v = m.get(id); if (v === undefined) m.set(id, (v = random())); return v; }; }
+
+const KEPT = 'seen-this-run', RUN = 30 * 60_000;
+/**
+ * Finds the vibe for a face, and keeps the evening varied: a vibe that was seen in this run of the app comes back by
+ * itself only when all the others have been seen too. Then a new round begins, and the last ones shown wait a little longer.
+ */
 export class Matchmaker {
-  private recent: string[] = [];
-  /** How much luck counts next to the face. */
-  luck = 0.42;
-  constructor(public ids: string[]) {}
+  private seen = new Set<string>();
+  /** Everything shown in this run, latest first. */
+  private order: string[] = [];
+  /** @param store keeps the round when the page has to load again; it forgets when the app is closed. */
+  constructor(public ids: string[], private store: Pick<Storage, 'getItem' | 'setItem'> | null = null) {
+    try { const k = JSON.parse(store?.getItem(KEPT) ?? 'null'); if (k && Date.now() - k.at < RUN) { this.seen = new Set(k.seen); this.order = k.order; } } catch { /* start fresh */ }
+  }
+  /** How many are still to come in this round. */
+  get left() { return this.ids.filter((id) => !this.seen.has(id)).length; }
+  isNew(id: string) { return !this.seen.has(id); }
   fit(id: string, t: Traits) {
     let s = 0; const w = TASTE[id] ?? { calm: 0.25 };
     for (const k in w) s += (w as Record<string, number>)[k] * (t as Record<string, number>)[k];
     return s;
   }
-  /** Best first. `taken`: vibes that others in view wear; `not`: the one to get away from. */
-  rank(t: Traits, taken: string[] = [], not?: string, random = Math.random): Score[] {
-    const n = this.ids.length;
-    return this.ids.map((id) => {
-      const fit = this.fit(id, t), ago = this.recent.indexOf(id);
-      // The last few vibes are pushed back, the latest most; with a handful of vibes that must not decide everything.
-      const stale = ago < 0 || n < 3 ? 0 : 0.6 * Math.max(0, 1 - ago / Math.min(8, n * 0.6));
-      const total = fit + random() * this.luck - stale - (taken.includes(id) && n > taken.length ? 5 : 0) - (id === not && n > 1 ? 9 : 0);
-      return { id, fit, total };
-    }).sort((a, b) => b.total - a.total);
+  /** The vibes to choose from now. `taken`: worn by others in view; `not`: the one to get away from. */
+  pool(taken: string[] = [], not?: string): string[] {
+    const rest = this.order.slice(0, Math.min(10, Math.floor(this.ids.length / 4)));
+    const free = this.ids.filter((id) => !taken.includes(id) && id !== not), fresh = free.filter((id) => !rest.includes(id));
+    for (const p of [fresh.filter((id) => !this.seen.has(id)), free.filter((id) => !this.seen.has(id)), fresh, free, this.ids]) if (p.length) return p;
+    return [];
   }
-  shown(id: string) { this.recent = [id, ...this.recent.filter((x) => x !== id)].slice(0, 12); }
+  /**
+   * Best first, only from the pool. The dozen that suit the face best (fewer near the end of a round) go first, and among
+   * those it is mostly luck, so the same smile doesn't always get the same few vibes.
+   */
+  rank(t: Traits, taken: string[] = [], not?: string, luck: Luck = drawLuck()): Score[] {
+    const list = this.pool(taken, not).map((id) => ({ id, fit: this.fit(id, t), total: 0 })).sort((a, b) => b.fit - a.fit);
+    const some = Math.min(list.length, Math.max(4, Math.ceil(list.length * 0.3))), low = list[some - 1]?.fit ?? 0;
+    list.forEach((s, i) => { s.total = luck(s.id) + (i < some ? Math.min(0.3, 0.5 * (s.fit - low)) : s.fit - low - 1); });
+    return list.sort((a, b) => b.total - a.total);
+  }
+  /** Someone wears it now, picked by the app or by hand. */
+  shown(id: string) {
+    this.order = [id, ...this.order.filter((x) => x !== id)]; this.seen.add(id);
+    if (this.ids.every((x) => this.seen.has(x))) this.seen.clear();
+    try { this.store?.setItem(KEPT, JSON.stringify({ at: Date.now(), seen: [...this.seen], order: this.order })); } catch { /* private mode */ }
+  }
   /** The strongest clear expression right now, or null. */
   loud(e: Expr): keyof Expr | null {
     let best: keyof Expr | null = null, v = 0.62;

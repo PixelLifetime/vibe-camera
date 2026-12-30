@@ -131,7 +131,7 @@ export class Tracker {
     let picture: Picture;
     try { picture = this.paint(e.way, video, crop, w, h, Math.min(Math.round(crop.s), this.size)); } catch (err) { this.strike(new Error(`no picture, ${(err as Error).message}`)); return null; }
     this.inFlight = true;
-    return e.run(picture, Math.min(6000, Math.max(2500, this.avg * 8))).then((r) => {
+    return e.run(picture, Math.min(6000, Math.max(3000, this.avg * 8))).then((r) => {
       this.inFlight = false;
       const faces = this.read(r, crop, w, h);
       if (!faces) { this.strike(new Error('nonsense points')); return null; }

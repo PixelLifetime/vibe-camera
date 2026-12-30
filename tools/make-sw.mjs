@@ -4,12 +4,12 @@
 import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto';
 const dist = process.argv[2] ?? 'dist', all = [];
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else all.push(path.relative(dist, f).split(path.sep).join('/')); } })(dist);
-const skip = /(^sw\.js$|\.map$|^licenses\/|^\.nojekyll$)/;
+const skip = /(^sw\.js$|\.map$|^\.nojekyll$)/;
 const files = Object.fromEntries(all.filter((f) => !skip.test(f)).sort().map((f) => [f, createHash('sha256').update(fs.readFileSync(path.join(dist, f))).digest('hex').slice(0, 12)]));
 // Vibes are split into files of their own; the page itself, its start-up code, fonts and tracker must be there first.
 const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const vibes = new Set(fs.existsSync('src/vibes') ? fs.readdirSync('src/vibes').map((f) => f.replace(/\.ts$/, '')) : []);
-const later = Object.keys(files).filter((f) => f.startsWith('music/') || (!html.includes(f) && vibes.has(path.basename(f).split('-')[0])));
+const later = Object.keys(files).filter((f) => f.startsWith('music/') || f.includes('NOTICE') || (!html.includes(f) && vibes.has(path.basename(f).split('-')[0])));
 const first = Object.keys(files).filter((f) => !later.includes(f));
 const version = createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0, 10);
 fs.writeFileSync(path.join(dist, 'sw.js'), `// Made by tools/make-sw.mjs. Version ${version}
@@ -32,9 +32,9 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 })()));
 self.addEventListener('message', (e) => {
   if (e.data === 'take-over') self.skipWaiting();
-  const rest = /^cache-rest( ogg| m4a)?$/.exec(e.data);
+  const rest = /^cache-rest( ogg| m4a)?( no-songs)?$/.exec(e.data);
   // Each song comes in two formats, and a phone keeps the one it plays.
-  if (rest) e.waitUntil((async () => { const c = await caches.open(CACHE), other = rest[1] === ' m4a' ? '.ogg' : '.m4a'; for (const f of Object.keys(FILES)) if (!f.endsWith(other)) await fetchInto(c, f).catch(() => {}); })());
+  if (rest) e.waitUntil((async () => { const c = await caches.open(CACHE), other = rest[1] === ' m4a' ? '.ogg' : '.m4a'; for (const f of Object.keys(FILES)) if (!f.endsWith(other) && !(rest[2] && /\\.(ogg|m4a)$/.test(f))) await fetchInto(c, f).catch(() => {}); })());
 });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);

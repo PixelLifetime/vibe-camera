@@ -1,7 +1,7 @@
 # Vibe Camera
 
 A phone web app: point the camera at someone, and their face gets a funny 3D filter that fits their expression, with music
-for that vibe. 16 vibes, up to five people at once, photos and clips with sound. Everything runs on the phone; no picture
+for that vibe. 40 vibes, up to five people at once, photos and clips with sound. Everything runs on the phone; no picture
 leaves it unless you share one.
 
 The app contacts only the address it is loaded from. MediaPipe, the face tracking library, normally reports its speed and use
@@ -46,10 +46,18 @@ breakdown on purpose, open for example `?debug&find=gpu&fault=gpu:hang:5`; `src/
 | `src/ui`, `src/capture.ts`, `src/camera.ts` | screens, photo and clip, camera |
 | `tools` | pictures of vibes on test people, end-to-end test, icons, offline copy |
 
+## Who gets which vibe
+`src/match.ts` scores every vibe against the expression and picks mostly by luck among the dozen that suit it best. A vibe that
+was seen in this run of the app comes back by itself only after all the others had their turn; then a new round begins, and the
+last ones shown wait longest. Vibes picked by hand count as seen too. `node tools/round-check.mjs` plays hundreds of evenings to
+prove it, and `node tools/e2e.mjs --only all` rolls through all of them in the finished app.
+
 ## Put it online
 `dist/` works from any folder of any static https host. For GitHub Pages: push `dist/` to a branch called `gh-pages`,
 then choose that branch under Settings, Pages. `tools/deploy.sh` does the push.
+The earlier site with 16 vibes is kept in the branch `site-16-vibes`; to go back to it:
+`git push origin +origin/site-16-vibes:refs/heads/gh-pages`.
 
 ## Credits
-Full license texts are in `public/licenses`. Face tracking: MediaPipe Tasks Vision and its face model, Apache 2.0. Drawing: three.js, MIT. Fonts: Unbounded and Onest, SIL OFL.
+The app shows them on its start screen, with the full license texts from `public/licenses`. Face tracking: MediaPipe Tasks Vision and its face model, Apache 2.0. Drawing: three.js, MIT. Fonts: Unbounded and Onest, SIL OFL.
 Filters, songs, icons and sounds are our own. Test people: Microsoft Rocketbox, MIT; one small picture of one of them ships with the app, to check the face tracking.

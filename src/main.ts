@@ -6,7 +6,7 @@ import { FaceBook } from './core/faces.ts';
 import { measureRoom } from './core/room.ts';
 import { damp } from './core/smooth.ts';
 import { Stage } from './core/stage.ts';
-import type { WayId } from './core/engine.ts';
+import { Engine, type WayId } from './core/engine.ts';
 import { arrived, DownloadError } from './core/program.ts';
 import { Tracker, type TrackResult } from './core/tracker.ts';
 import { APPLE, INSTALLED } from './device.ts';
@@ -52,10 +52,10 @@ const ui = new UI({
   save, closeReview: () => { resumeAll(); setTimeout(offerInstall, 900); },
   install: (yes) => { if (yes) void installer?.prompt(); installer = null; try { localStorage.setItem('install-asked', String(Date.now())); } catch { /* private mode */ } },
   finder: (c) => { try { localStorage.setItem('finder', c); } catch { /* private mode */ } if (state === 'start' || state === 'trouble') { trying?.stop(); tracker = null; trackerReady = null; if (state === 'start') loadTracker().catch(() => {}); } },
-  listOpen: () => { for (const id of VIBES) void wardrobe.def(id).catch(() => {}); },
+  listOpen: () => { for (const id of VIBES) void wardrobe.def(id).then(() => ui.tint(id)).catch(() => {}); },
 });
 try { const f = localStorage.getItem('finder'); if (f === 'fast' || f === 'safe') ui.finder = f; } catch { /* private mode */ }
-ui.vibes = VIBES; ui.colors = (id) => wardrobe?.defs.get(id)?.colors ?? ['#ff5a36', '#ffe9b0'];
+ui.vibes = VIBES; ui.left = () => director?.match.left ?? VIBES.length; ui.licenses = BASE + 'licenses/'; ui.colors = (id) => wardrobe?.defs.get(id)?.colors ?? ['#ff5a36', '#ffe9b0'];
 
 // ---------------------------------------------------------------- starting
 const timing: Record<string, number> = {};
@@ -79,7 +79,7 @@ async function begin() {
     if (!stage) {
       try { stage = new Stage(canvas); } catch (e) { throw new CameraError('unsupported', e); }
       canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); location.reload(); });
-      wardrobe = new Wardrobe(stage); director = new Director(stage, book, player, wardrobe); director.onReveal = revealed;
+      wardrobe = new Wardrobe(stage); Engine.excused = () => wardrobe.busy; director = new Director(stage, book, player, wardrobe); director.onReveal = revealed;
       director.readGlasses = (f) => { try { return readGlasses(camera.video, f, camera.video.videoWidth, camera.video.videoHeight, camera.mirror); } catch { return 0; } };
       if ((navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as any).deviceMemory ?? 8) <= 3) wardrobe.detail = 0.6;
     }
@@ -314,7 +314,7 @@ function debug(dt: number) {
   ui.debug(L.join('\n'));
 }
 /** For the end-to-end test only. */
-if (DEBUG) (window as any).__app = { hint: () => ui.install(true, true), faults: (f: string) => { faults = f; }, get state() { return { state, halted, timing, faces: book.list.length, people: director?.people.map((p) => ({ id: p.face.id, state: p.state, vibe: p.vibe, reveal: p.rig.reveal, t: p.t })) ?? [], lead: director?.lead?.vibe ?? null, playing: player.playing, audio: { time: player.time, level: player.meterLevel, running: player.running }, shows: shows, slots: slots.filter((x) => x.busy).length, find: { ms: tracker?.avg, way: tracker?.way ?? null, stale, notes: trying?.notes, asked: frameId, rps: stats.rps }, draw: { fps: stats.fps, ms: stats.draw, ratio, slow, locked }, scores: director?.scores, traits: director?.traits, clipType: ClipRecorder.type, shot: lastShot && { kind: lastShot.kind, type: lastShot.blob.type, size: lastShot.blob.size, name: lastShot.name } }; }, director, get shot() { return lastShot; }, wardrobe: () => wardrobe };
+if (DEBUG) (window as any).__app = { hint: () => ui.install(true, true), faults: (f: string) => { faults = f; }, get state() { return { state, halted, timing, faces: book.list.length, people: director?.people.map((p) => ({ id: p.face.id, state: p.state, vibe: p.vibe, reveal: p.rig.reveal, t: p.t })) ?? [], lead: director?.lead?.vibe ?? null, playing: player.playing, audio: { time: player.time, level: player.meterLevel, running: player.running }, shows: shows, mem: stage && { ...stage.renderer.info.memory, programs: stage.renderer.info.programs?.length }, reveals, left: director?.match.left, slots: slots.filter((x) => x.busy).length, find: { ms: tracker?.avg, way: tracker?.way ?? null, stale, notes: trying?.notes, asked: frameId, rps: stats.rps }, draw: { fps: stats.fps, ms: stats.draw, ratio, slow, locked }, scores: director?.scores, traits: director?.traits, clipType: ClipRecorder.type, shot: lastShot && { kind: lastShot.kind, type: lastShot.blob.type, size: lastShot.blob.size, name: lastShot.name } }; }, get director() { return director; }, get shot() { return lastShot; }, wardrobe: () => wardrobe };
 
 ui.start();
 // Fetch what the start needs and try it out while the person reads the first screen.

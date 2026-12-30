@@ -32,6 +32,13 @@ try:
     el=call('POST',S+'/element',{'using':'css selector','value':'.big'}); print('start button',call('POST',S+'/element/'+list(el.values())[0]+'/click',{}))
     for i in range(int(sys.argv[3]) if len(sys.argv)>3 else 10):
         time.sleep(4); r=js("const s=__app.state; return JSON.stringify({state:s.state,faces:s.faces,p:s.people.map(x=>[x.state,x.vibe]),way:s.find.way,ms:s.find.ms,rps:s.find.rps,fps:s.draw.fps,playing:s.playing,audio:s.audio,notes:s.find.notes})"); print((i+1)*4,'s',r)
+    if 'each' in sys.argv:   # every vibe once, by hand: does each one build and draw in this engine?
+        ids=js("return __app.state.scores.map(s=>s.id).concat([__app.state.lead])"); done=[]
+        for v in sorted(set(js("return __app.wardrobe().defs?[...__app.wardrobe().defs.keys()]:[]"))|set(ids)):
+            js("__app.director.reroll(__app.director.lead, arguments[0])", v); t0=time.time(); ok=False
+            while time.time()-t0<9 and not ok: time.sleep(.25); ok=js("const p=__app.state.people[0]; return !!p&&p.state==='show'&&p.vibe===arguments[0]&&p.reveal>0.9", v)
+            done.append(v if ok else v+' FAILED')
+        print(len(done), 'vibes:', ' '.join(done))
     print(js("return window.__err.slice(0,8)"), js("const t=document.querySelector('.trouble'); return t&&t.innerText"))
     open(f'/tmp/r/{NAME}.png','wb').write(base64.b64decode(call('GET',S+'/screenshot')))
     call('DELETE',S)

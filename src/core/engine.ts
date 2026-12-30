@@ -26,12 +26,14 @@ export class Engine {
   private clock = 0;
   private asked = 0;
   dead = false;
+  /** True while the page builds something heavy: the graphics are shared, so an answer may take longer without being lost. */
+  static excused: () => boolean = () => false;
   constructor(readonly way: WayId, private program: Program, private faults: string) {
     let last = performance.now();
     // Counts only time that passed while the page was awake, in small steps: a sleeping phone is not a hanging detector.
     this.clock = window.setInterval(() => {
       const now = performance.now(), dt = Math.min(400, now - last); last = now;
-      if (this.wait && !document.hidden && (this.wait.left -= dt) <= 0) this.settle(null, new Silent('No answer'));
+      if (this.wait && !document.hidden && (this.wait.left -= Engine.excused() ? dt / 4 : dt) <= 0) this.settle(null, new Silent('No answer'));
     }, 200);
   }
   private settle(r: unknown, e?: Error) { const w = this.wait; this.wait = null; if (w) e ? w.bad(e) : w.ok(r); }
